@@ -1,0 +1,186 @@
+# Skill Pack Manifest — Fine-Tune Runner
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "finetune-runner"
+name: "Fine-Tune Runner"
+version: "0.1.0"
+description: |
+  A three-agent team that turns a fine-tuning recipe into a reproducibly trained
+  model, an honest evaluation against the base model, and a model card. The lead
+  engineer confirms the environment and budget, sets up reproducible scaffolding
+  (pinned seed, logged config, pinned deps), runs a cheap smoke-train across the
+  whole pipeline, and — critically — checkpoints the full-run cost BEFORE any real
+  spend. The training engineer writes and runs the code, delegating heavy or
+  iterative units to the Codex CLI (`codex exec`) when available and reviewing
+  every diff; native fallback otherwise. The eval harness then measures the
+  fine-tuned model against the base, including regression and overfitting/
+  contamination checks, and returns a ship / don't-ship verdict. This is the
+  optional "research → production" stage that turns a validated recipe into a
+  usable, documented model.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "model-finetuner"
+category: "academic-research"
+audience:
+  - "ml-practitioners"
+  - "researchers"
+  - "small-engineering-teams"
+tags:
+  - "fine-tuning"
+  - "lora"
+  - "training"
+  - "model-card"
+  - "codex"
+  - "multi-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: false
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Pack + cost-checkpoint flow complete. A REAL fine-tune is gated on your
+        environment (GPU/VRAM, base model, dataset, creds), so an end-to-end run
+        isn't exercised in-house — hence tested: false. Codex CLI (`codex`) on
+        PATH is optional but recommended: the training engineer delegates heavy
+        coding via `codex exec` and reviews diffs; native fallback otherwise.
+    - id: "gpt"
+      tested: false
+      status: "unsupported"
+      notes: |
+        Custom GPT is not supported because the pack must run local/cloud
+        training scripts, manage checkpoints, estimate cost, and evaluate model
+        artifacts against a base model.
+
+  required_tools:
+    - id: "shell"
+      reason: "Run training/eval scripts, manage the environment, and invoke the Codex CLI when available."
+    - id: "code_execution"
+      reason: "Execute training and evaluation scripts and capture stdout/stderr/exit codes."
+    - id: "read_file"
+      reason: "Read the recipe, datasets, and any existing code."
+    - id: "write_file"
+      reason: "Write training/eval code, configs, the eval report, and the model card."
+    - id: "edit_file"
+      reason: "Iterate on training code during debugging."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "finetune-lead"
+    role: "manager"
+    file: "agents/finetune-lead.md"
+    description: |
+      Lead engineer and user-facing agent. Reads the recipe, confirms the
+      environment and budget in one round, sets up reproducible scaffolding,
+      dispatches the training engineer, reviews the code, runs a cheap
+      smoke-train, checkpoints the full-run cost before any spend, runs the
+      fine-tune, dispatches the eval harness, decides ship/no-ship, and writes
+      the model card. Enforces reproducibility and cost honesty.
+
+  - id: "training-engineer"
+    role: "worker"
+    file: "agents/training-engineer.md"
+    description: |
+      Writes and runs the training code — data pipeline, model setup (full /
+      LoRA / QLoRA / SFT / preference-tuning), and a deterministic, resumable
+      training loop. Delegates heavy or iterative units to the Codex CLI via
+      `codex exec` when available, reviewing every diff; writes code natively
+      otherwise. Never leaks the test split into training; saves adapter +
+      tokenizer + config. Smokes the pipeline but does not start the full run.
+
+  - id: "eval-harness"
+    role: "worker"
+    file: "agents/eval-harness.md"
+    description: |
+      Evaluates the fine-tuned model against the base on a held-out test set,
+      runs regression (general-capability / safety) and overfitting/
+      contamination checks, and returns a ship / don't-ship verdict plus an
+      eval report. Reports regressions honestly; never declares success on
+      training loss alone.
+
+workflow:
+  entry_point: "finetune-lead"
+  description: |
+    1. User points the lead at a fine-tuning recipe (base model + data + method
+       + target metric), optionally from the research suite, plus a compute budget.
+    2. Lead confirms the environment (GPU/VRAM, framework, data availability,
+       whether Codex is present, and whether real spend is authorized) in one
+       round, then commits.
+    3. Lead sets up reproducible scaffolding (config with pinned seed, pinned
+       deps, structured runs/ dir) BEFORE any training code.
+    4. Lead dispatches the training-engineer, which delegates heavy units to
+       Codex (`codex exec`) when available — reviewing every diff — or writes
+       them natively. Lead reviews the assembled code against the recipe.
+    5. Lead runs a SMALL smoke-train across the whole pipeline (tiny subset, a
+       couple of steps, plus eval) to catch errors for near-zero cost.
+    6. Checkpoint: lead reports the smoke result + estimated full-run GPU-hours /
+       cost / time and asks the user to approve before any real spend.
+    7. On approval, lead runs the fine-tune, checkpointing to a structured run
+       directory (resumable), then dispatches the eval-harness.
+    8. Eval-harness compares the fine-tuned model to the base (incl. regression
+       and contamination checks) and returns a verdict.
+    9. Lead decides ship/no-ship honestly, writes the model card, and reports
+       code + artifact + eval + model card.
+  checkpoints:
+    - "After the smoke-train, the lead reports estimated full-run GPU-hours/cost/time and confirms before any real spend."
+    - "Before shipping, the lead requires the eval-harness to show the fine-tune beats the base without unacceptable regression."
+
+inputs:
+  - name: "recipe_path"
+    type: "text"
+    required: true
+    description: "Path to the fine-tuning recipe (markdown) or an inline spec. Should name the base model, dataset (+ splits and license), method, hyperparameters, and the target metric + acceptance threshold. May be produced by the experiment-designer / research-engineer packs."
+    example: "./finetune/recipe-lora-support-classifier.md"
+  - name: "compute_budget"
+    type: "choice"
+    required: false
+    default: "single-gpu"
+    description: "Hardware the run may use. Shapes batch size, quantization (QLoRA), gradient accumulation, and the cost estimate."
+    choices: ["laptop-cpu", "single-gpu", "multi-gpu", "cloud"]
+  - name: "use_codex"
+    type: "choice"
+    required: false
+    default: "auto"
+    description: "Controls delegation to the Codex CLI. 'auto' = use it for heavy units if installed. 'always' = prefer it for all coding. 'never' = write all code natively."
+    choices: ["auto", "always", "never"]
+  - name: "cost_ceiling"
+    type: "text"
+    required: false
+    description: "Optional money/time cap the full run must not exceed without re-confirmation, e.g. '$20' or '2 GPU-hours'."
+
+outputs:
+  - name: "training_code"
+    type: "files"
+    format: "source"
+    description: "Runnable, resumable training + eval code, written to ./finetune/<slug>/src/. Includes a README with the exact run command and pinned dependencies."
+  - name: "model_artifact"
+    type: "files"
+    description: "The trained adapter/weights + tokenizer + the exact config used, saved to ./finetune/<slug>/runs/<timestamp>/."
+  - name: "eval_report"
+    type: "file"
+    format: "markdown"
+    description: "The eval harness's report: target metric vs base, regression and overfitting/contamination checks, and a ship/don't-ship verdict. Saved alongside the run."
+  - name: "model_card"
+    type: "file"
+    format: "markdown"
+    description: "Datasheet for the result: base model, data (source + license + PII note), method + hyperparameters, eval vs base, intended use, limitations, and license/compliance. Saved to ./finetune/<slug>/MODEL_CARD.md."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/finetune-lead.md"
+        dest: "finetune-lead.md"
+      - source: "agents/training-engineer.md"
+        dest: "training-engineer.md"
+      - source: "agents/eval-harness.md"
+        dest: "eval-harness.md"

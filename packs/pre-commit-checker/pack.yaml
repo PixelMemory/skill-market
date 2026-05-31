@@ -1,0 +1,136 @@
+# Skill Pack Manifest — Pre-Commit Checker
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "pre-commit-checker"
+name: "Pre-Commit Checker"
+version: "0.1.0"
+description: |
+  A single-agent gate that runs before you commit. It detects your project's
+  toolchain (Node, Python, Go, Rust, etc.), runs the appropriate lint, type-check,
+  test, and basic security scans on your staged changes only, then either gives
+  you the green light or reports exactly what to fix — with file:line references
+  and the command it used. Designed for solo developers who keep pushing broken
+  code at midnight.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "code-reviewer"
+category: "developer-tools"
+audience:
+  - "solo-developers"
+  - "open-source-maintainers"
+  - "small-engineering-teams"
+tags:
+  - "pre-commit"
+  - "lint"
+  - "typecheck"
+  - "test"
+  - "git-hook"
+  - "solo-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Works on any project with a recognized toolchain (Node/npm, Python,
+        Go, Rust, Ruby). Detection is by lockfile / config files in the repo
+        root (package.json, pyproject.toml, go.mod, Cargo.toml, Gemfile). If
+        none of these are present, the agent asks the user which checks to run.
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Custom GPT manual-paste variant. Works from pasted diffs, uploaded
+        files, project metadata, and command output. It cannot run local repo
+        checks unless the user provides files to Code Interpreter or pastes
+        command results.
+
+  required_tools:
+    - id: "shell"
+      reason: "Invoke project-native lint/typecheck/test commands and read git diff."
+    - id: "read_file"
+      reason: "Read config files (package.json, tsconfig.json, pyproject.toml, etc.) to detect the toolchain."
+    - id: "write_file"
+      reason: "Optionally save a detailed report when the user asks for one."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "pre-commit-checker"
+    role: "solo"
+    file: "agents/pre-commit-checker.md"
+    description: |
+      Sole agent. Detects toolchain, runs scoped checks on the staged diff
+      (or the working tree if no staged changes), reports findings grouped by
+      severity, and gives a clear pass/fail signal. Does not modify code —
+      only reports.
+
+workflow:
+  entry_point: "pre-commit-checker"
+  description: |
+    1. User invokes the agent with no arguments (default) or with --all to also
+       check unstaged changes.
+    2. Agent detects the toolchain from config files in the repo root.
+    3. Agent reads `git diff --cached --name-only` to scope what to check.
+    4. Agent runs the appropriate checks in parallel where independent:
+       - Lint (eslint, ruff, golangci-lint, clippy, rubocop)
+       - Type check (tsc --noEmit, mypy, go vet, cargo check)
+       - Tests (only those touching the changed files where feasible — npm test
+         falls back to full suite)
+       - Basic security scan (audit / npm audit / pip-audit / cargo audit) — only
+         if the user explicitly opts in (security audits can be slow and noisy).
+    5. Agent reports per-check pass/fail and aggregates a single PASS/FAIL signal.
+       Fails fast on a configuration error (missing tool) and tells the user how
+       to install it.
+  checkpoints: []
+
+inputs:
+  - name: "scope"
+    type: "choice"
+    required: false
+    default: "staged"
+    description: "What changes to check. 'staged' (default) checks only `git diff --cached`. 'all' includes unstaged. 'last-commit' rechecks HEAD~1..HEAD."
+    choices: ["staged", "all", "last-commit"]
+  - name: "include_security_scan"
+    type: "boolean"
+    required: false
+    default: false
+    description: "If true, also run a dependency vulnerability scan. Slower and noisier — opt-in."
+  - name: "save_report"
+    type: "boolean"
+    required: false
+    default: false
+    description: "If true, save the full report to ./.skill-market/pre-commit-report.md for later reference."
+
+outputs:
+  - name: "verdict"
+    type: "text"
+    description: "PASS or FAIL, with a summary line listing which checks failed."
+  - name: "report"
+    type: "file"
+    format: "markdown"
+    description: "(Optional) Full report with findings grouped by check, each with file:line + suggested fix. Saved when save_report=true."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/pre-commit-checker.md"
+        dest: "pre-commit-checker.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/pre-commit-checker/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

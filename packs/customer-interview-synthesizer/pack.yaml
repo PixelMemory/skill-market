@@ -1,0 +1,157 @@
+# Skill Pack Manifest — Customer Interview Synthesizer
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "customer-interview-synthesizer"
+name: "Customer Interview Synthesizer"
+version: "0.1.0"
+description: |
+  A three-agent team for product managers and researchers turning a folder of
+  customer interview transcripts into a synthesis report. An analyst worker
+  reads each transcript in parallel, extracting quotes by category (pain,
+  workaround, request, hesitation). A synthesis writer then composes the
+  cross-interview report — themes, counter-evidence, opportunities ranked by
+  signal strength. You get back a report you'd actually share, with quotes
+  traceable back to the source transcript.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "customer-interview-synthesizer"
+category: "office-automation"
+audience:
+  - "product-managers"
+  - "user-researchers"
+  - "founders"
+  - "designers"
+tags:
+  - "user-research"
+  - "interviews"
+  - "synthesis"
+  - "product"
+  - "multi-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Tested on Claude Code with transcripts in markdown or plain text. Works
+        well with Zoom/Otter/Fireflies-style outputs (speaker-labeled or
+        timestamped). Requires the transcripts to be on local disk in a single
+        directory.
+
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Custom GPT manual-paste variant. Works from pasted or uploaded
+        transcripts and produces paste-ready markdown. It does not read local
+        directories or write sidecar files directly.
+
+  required_tools:
+    - id: "read_file"
+      reason: "Read each transcript file from the user-specified directory."
+    - id: "write_file"
+      reason: "Save the per-interview analyst notes and the final synthesis report."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "synthesis-coordinator"
+    role: "manager"
+    file: "agents/synthesis-coordinator.md"
+    description: |
+      User-facing manager. Takes a directory of transcripts, dispatches the
+      analyst worker once per file in parallel, then dispatches the synthesis
+      writer with the collected analyst outputs. Pauses once for the user to
+      sanity-check the themes before writing the final report.
+
+  - id: "interview-analyst"
+    role: "worker"
+    file: "agents/interview-analyst.md"
+    description: |
+      Reads a single transcript and produces a structured analyst note: who
+      was interviewed, top-of-mind pains, workarounds they've built, explicit
+      requests, hesitations or contradictions. Every claim ties to a quote
+      from the transcript with line offsets.
+
+  - id: "synthesis-writer"
+    role: "worker"
+    file: "agents/synthesis-writer.md"
+    description: |
+      Takes the N analyst notes and composes the cross-interview report:
+      themes ranked by signal strength (count + intensity), counter-evidence,
+      ranked opportunities, and an "outliers" section for things only one
+      person said but said strongly.
+
+workflow:
+  entry_point: "synthesis-coordinator"
+  description: |
+    1. User points the coordinator at a directory of transcripts (markdown or
+       plain text). Optional: a research question to focus on.
+    2. Coordinator confirms the file list and the optional research question
+       in one round, then commits.
+    3. Coordinator dispatches one interview-analyst per transcript in parallel.
+       Each analyst produces a structured per-interview note saved as a
+       sidecar markdown file.
+    4. Coordinator shows the user the *theme outline* the synthesis writer
+       will use (derived from the analyst notes) and asks for confirmation
+       (checkpoint #1).
+    5. Coordinator dispatches the synthesis-writer with the analyst notes
+       and the confirmed outline.
+    6. Coordinator saves the final report and lists where everything ended up.
+  checkpoints:
+    - "After per-interview analysis, the coordinator confirms the theme outline before writing the synthesis."
+
+inputs:
+  - name: "transcripts_dir"
+    type: "text"
+    required: true
+    description: "Path to a directory containing one transcript file per interview. Markdown or plain text. The agent will read every .md and .txt file."
+    example: "./interviews/2026-Q2/"
+  - name: "research_question"
+    type: "text"
+    required: false
+    description: "An optional focusing question. If set, the synthesis weights themes by relevance to it. Without it, the report covers everything that emerges."
+    example: "Why are users churning between months 2 and 3?"
+  - name: "max_themes"
+    type: "number"
+    required: false
+    default: 7
+    description: "Cap on themes in the final report. Forces prioritization."
+
+outputs:
+  - name: "synthesis_report"
+    type: "file"
+    format: "markdown"
+    description: "The final report. Saved to ./synthesis/<date>-report.md."
+  - name: "analyst_notes"
+    type: "files"
+    format: "markdown"
+    description: "One structured note per transcript. Saved to ./synthesis/notes/<transcript-name>.md."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/synthesis-coordinator.md"
+        dest: "synthesis-coordinator.md"
+      - source: "agents/interview-analyst.md"
+        dest: "interview-analyst.md"
+      - source: "agents/synthesis-writer.md"
+        dest: "synthesis-writer.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/customer-interview-synthesizer/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

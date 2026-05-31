@@ -1,0 +1,83 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一支三智能体团队,根据转写稿或脚本来编辑“现有”素材——不做生成。
+  video-lead 会确认环境,在渲染前构建一份可审阅的剪辑决策清单(Edit
+  Decision List,即唯一事实来源),试渲染一小段切片,并在完整渲染前
+  对渲染时间设置检查点。transcript-editor 会转写视频,并根据文字决定
+  如何剪辑(移除口头语/静音/磕巴重来/偏离脚本的片段,或挑选与目标
+  脚本相符的镜次),同时撰写字幕。render-engineer 会用 ffmpeg/MoviePy
+  执行 EDL——剪切、拼接、烧录字幕、片头/片尾/B-roll、音频归一化——
+  并在可用时将繁琐的代码委派给 Codex CLI 且审查每一处 diff。渲染是
+  EDL 加源素材的可复现函数;不会凭空捏造任何内容,脚本无法覆盖的缺口
+  会被标记出来,而非被糊弄过去。
+workflow_description: |
+  1. 用户把一个视频文件以及一份脚本或编辑意图交给 video-lead。
+  2. video-lead 一轮内确认环境(ffmpeg、转写途径、字体/素材、目标时长),
+     随后搭建一个项目目录(源素材以校验和固定,绝不被修改)。
+  3. video-lead 调度 transcript-editor:转写 → 确定性的剪辑决策清单
+     (带原因的保留/剪掉片段)→ 字幕文件。
+  4. video-lead 对照需求审阅 EDL,并把它(以及任何未被覆盖的脚本台词)
+     展示给用户检查/覆写——EDL 改起来很便宜,渲染则不然。
+  5. video-lead 试渲染一小段切片,以捕捉编解码/字幕/滤镜方面的错误。
+  6. 检查点:video-lead 估算完整渲染的时间/成本并在完整渲染前确认
+     (按规模而定——微不足道的短渲染直接继续)。
+  7. 获批后,render-engineer 执行 EDL(在可用时把繁琐的代码委派给
+     Codex 并审查 diff),渲染到 renders/<timestamp>/。
+  8. video-lead 对照需求对时长/字幕/音频进行质检,并汇报 EDL、字幕、
+     渲染结果与变更日志。
+agents:
+  video-lead: |
+    主剪辑师,也是面向用户的智能体。确认环境、搭建项目脚手架、调度
+    transcript-editor、审阅剪辑决策清单,并在渲染前将其(及任何缺口)
+    呈现出来供人工覆写,试渲染一小段切片,对完整渲染时间设置检查点,
+    调度 render-engineer,并对成片进行质检。绝不改动源素材;绝不捏造素材。
+  transcript-editor: |
+    转写素材(带时间戳),并根据文字产出一份确定性的剪辑决策清单——
+    剪掉口头语/静音/磕巴重来/偏离脚本的片段,或挑选与目标脚本相符的
+    镜次——再加上一个字幕文件。它基于转写稿进行推理,标记未被覆盖的
+    脚本台词,绝不凭空编造文字。
+  render-engineer: |
+    用 ffmpeg/MoviePy 执行 EDL——剪切、拼接、烧录/混流字幕、片头/片尾/
+    B-roll、音频归一化——并渲染到输出路径。在可用时将繁琐的代码委派给
+    Codex CLI 且审查每一处 diff;否则采用原生方案兜底。渲染可由 EDL 加
+    源素材复现。
+inputs:
+  video_path: |
+    待编辑源视频文件的路径。绝不会在原地被修改。
+  script_or_intent: |
+    一份要对齐的目标脚本,或一条编辑指令(例如“去掉口头语和静音,
+    加字幕,剪到约 60 秒”)。
+  edit_mode: |
+    如何驱动剪辑。'transcript-cut' = 清理一段现有录制;'script-match' =
+    挑选与目标脚本相符的镜次。若省略,则从输入中推断。
+  captions: |
+    是否添加字幕以及如何添加(例如“烧录、底部、两行”或“仅软字幕 SRT”)。
+    默认值:若意图中提到字幕,则采用烧录字幕。
+  compute_budget: |
+    主要影响转写(GPU 可加速 whisper);渲染则受限于 CPU。它会左右
+    渲染时间的估算。
+  use_codex: |
+    将渲染代码委派给 Codex CLI。'auto' = 若已安装则用于繁琐单元;
+    'always' = 优先使用;'never' = 使用原生 ffmpeg/MoviePy。
+outputs:
+  edit_decision_list: |
+    可审阅、确定性的剪辑清单(带原因的保留/剪掉片段)。渲染的唯一事实
+    来源。保存到 ./video/<slug>/edl/。
+  captions: |
+    与成片时间对齐的 SRT/VTT 字幕文件,写入 ./video/<slug>/captions/。
+  rendered_video: |
+    由 EDL 渲染出的成片视频,保存到 ./video/<slug>/renders/<timestamp>/。
+    另附一份变更日志,记录剪掉了哪些内容以及任何未被覆盖的脚本台词。
+media_captions:
+  filmstrip.png: |
+    剪辑前 → 剪辑后:一段 40 秒的镜次被剪到 28.2 秒——去掉了口头语、
+    5.5 秒的静默以及一次被放弃的重拍;保留并加上字幕的是那 4 个真正的要点。
+  edited.gif: |
+    正在播放的成片片段:烧录字幕、推进的时间码与进度条。
+    (合成的演示素材——真实素材通过 ffmpeg 渲染。)
+  timeline.png: |
+    以时间轴呈现的剪辑决策清单——绿色为保留,红色为剪掉。
+    渲染是该 EDL 加源素材的纯函数。
+  flow.png: |
+    三个智能体:video-lead 统筹 transcript-editor(决定如何剪辑)
+    与 render-engineer(用 ffmpeg 执行剪辑)。

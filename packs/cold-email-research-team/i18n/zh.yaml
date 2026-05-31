@@ -1,0 +1,47 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一个由三个 agent 组成的团队,面向需要撰写个性化冷启动邮件(cold outreach)的
+  创始人和销售。orchestrator 会向你询问目标潜在客户和你的价值主张,派遣一个研究员
+  去挖掘关于该潜在客户公司的真实、近期、具体的细节,然后交接给一个写手,由它以你的
+  语气起草一封 5 句话的邮件。你拿到的是一份经过调研、贴合发件人风格、只需一次修改
+  即可发送的草稿——而不是模板。
+workflow_description: |
+  1. 用户用一个潜在客户(公司 + 姓名/职位,或一个 URL)调用 orchestrator。
+  2. orchestrator 进行一轮澄清提问:用户希望从这封邮件中得到什么(call、intro、
+     response),以及一段话的价值主张(如果 .skill-market/sender-profile.md 中
+     尚未存档的话)。
+  3. orchestrator 以潜在客户标识符派遣 prospect-researcher。研究员返回一份附带
+     3 个候选切入角度的资料档案。
+  4. orchestrator 将资料档案展示给用户,并询问采用哪个角度(检查点 #1)。
+  5. orchestrator 以选定的角度 + 用户的语气/价值主张派遣 email-drafter。写手
+     返回邮件正文,外加一段可选的后续跟进。
+  6. orchestrator 内联呈现两份草稿和研究资料档案。
+agents:
+  outreach-orchestrator: |
+    面向用户的管理者(manager)。接收一个潜在客户(公司名称 + 职位,或一个 URL),
+    确认价值主张,先后派遣研究员和写手,并最终呈现草稿。在调研与写作之间暂停一次
+    以供核对,让用户可以否决不相关的切入角度。
+  prospect-researcher: |
+    调研潜在客户的公司,并(在可识别时)调研具体的人。产出一份简短、附带引用来源的
+    资料档案:公司是做什么的、近期动向(招聘、融资、产品发布、媒体报道)、可能的
+    痛点,以及按具体程度排序的 3 个候选外联切入角度。
+  email-drafter: |
+    使用研究员的资料档案,以用户的语气起草真正的邮件。硬性限制:5 句话。在第一句话
+    中包含一个具体的、经过调研的钩子(hook)。返回草稿,外加一段可选的、更简短的
+    后续跟进。
+inputs:
+  prospect: |
+    要调研的潜在客户。越具体越好——例如 "Maria Wong, Head of Eng at Acme Corp"
+    或一个 LinkedIn URL。仅提供一个公司名称也可以。
+  goal: |
+    这封邮件应当争取的目标。
+  tone: |
+    语气基调。'direct' = 创始人对创始人,简短干练。'warm' = 友好,略长一些。
+    'formal' = 专业、谦恭。
+outputs:
+  email_draft: |
+    起草好的邮件,外加一段可选的后续跟进。保存至
+    ./outreach/<date>-<prospect-slug>.md。
+  research_dossier: |
+    研究员的完整资料档案,附带引用来源和 3 个候选切入角度。保存至
+    ./outreach/<date>-<prospect-slug>-research.md。

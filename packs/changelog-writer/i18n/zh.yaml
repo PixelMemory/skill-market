@@ -1,0 +1,38 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一个单智能体的更新日志撰写器。给定一个 git ref 范围(或“自上一个标签以来”),
+  它会读取提交记录,并按照 Keep-a-Changelog 规范生成一条整洁的 CHANGELOG.md 条目——
+  按 Added / Changed / Deprecated / Removed / Fixed / Security 分组,采用面向用户的语言,
+  并过滤掉合并提交和机器人产生的噪音。专为那些总是拖到发布当天才想起更新更新日志的
+  独立维护者设计。
+workflow_description: |
+  1. 用户调用智能体,提供一个目标版本(例如 “1.3.0”)和一个 ref 范围。
+     如果未提供范围,智能体会自动计算“自上一个 git 标签以来”的范围。
+  2. 智能体通过 `git log --pretty=format:` 读取提交列表,并通过 `git diff --stat`
+     读取文件改动摘要。
+  3. 智能体将每个提交分类为 Added / Changed / Deprecated / Removed / Fixed / Security,
+     并忽略合并提交和机器人提交(Dependabot、Renovate、GitHub Actions),除非该变更是
+     面向用户的。
+  4. 智能体用面向用户的语言重新表述每个条目(不出现 “wip”,不引用提交 SHA;读者是项目的
+     最终用户,而非开发者)。
+  5. 智能体读取已有的 CHANGELOG.md(如果存在),找到正确的插入位置(在 `## [Unreleased]`
+     之后,如果没有 Unreleased 小节则插入到最前面),然后写入新条目。
+  6. 智能体报告文件路径,并将渲染后的条目直接打印出来,供用户快速浏览。
+agents:
+  changelog-writer: |
+    唯一的智能体。接收一个 git ref 范围(例如 “v1.2.0..HEAD” 或 “since-last-tag”)
+    和一个目标版本,读取提交记录,将变更分组到 Keep-a-Changelog 的各个类别中,
+    用面向用户的文字撰写一条条目,并将其添加到 CHANGELOG.md 的最前面,
+    或在文件不存在时创建一个。
+inputs:
+  version: |
+    新更新日志条目的版本号。采用 SemVer 格式(例如 “1.3.0”)。
+  ref_range: |
+    要包含的 git ref 范围。默认为“自上一个 git 标签以来”。接受标准的 git 范围
+    (例如 “v1.2.0..HEAD”、“HEAD~20..HEAD”)。
+  release_date: |
+    发布标题所用的日期。默认为今天(UTC,YYYY-MM-DD)。
+outputs:
+  changelog_entry: |
+    新条目,添加到 CHANGELOG.md 的最前面(如果原本没有该文件,则写入一个新文件)。
+    保存至 ./CHANGELOG.md。

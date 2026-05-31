@@ -1,0 +1,150 @@
+# Skill Pack Manifest — Experiment Designer
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "experiment-designer"
+name: "Experiment Designer"
+version: "0.1.0"
+description: |
+  A three-agent research design team that turns a falsifiable hypothesis into
+  an experimental protocol ready for implementation. The lead frames scope and
+  budget, the protocol designer specifies variables, datasets, baselines,
+  metrics, ablations, power, confounds, and success/failure criteria, and the
+  critic attacks the design for underpowered tests, strawman baselines, and
+  uninterpretable outcomes before the final protocol is written.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "experiment-designer"
+category: "academic-research"
+audience:
+  - "researchers"
+  - "grad-students"
+  - "ml-practitioners"
+tags:
+  - "experiments"
+  - "protocols"
+  - "research"
+  - "power-analysis"
+  - "multi-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Tested as a Claude Code subagent pack. Web tools are used only to check
+        benchmark and baseline choices when the hypothesis lacks enough context.
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Manual-paste Custom GPT variant. Browsing improves baseline and
+        benchmark checks; without browsing, it asks the user to paste prior-work
+        context and marks those checks provisional.
+
+  required_tools:
+    - id: "web_search"
+      reason: "Check standard datasets, metrics, and fair named baselines for the hypothesis area."
+    - id: "web_fetch"
+      reason: "Inspect benchmark or paper pages surfaced during baseline and confound checks."
+    - id: "read_file"
+      reason: "Read a hypothesis shortlist or prior notes when the user provides a path."
+    - id: "write_file"
+      reason: "Write the finalized protocol to ./experiments/protocol-<slug>.md."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "experiment-lead"
+    role: "manager"
+    file: "agents/experiment-lead.md"
+    description: |
+      User-facing manager. Reads the hypothesis, confirms scope and budget once,
+      dispatches the protocol designer and critic, reconciles fixes, and writes
+      the final implementation-ready protocol.
+
+  - id: "protocol-designer"
+    role: "worker"
+    file: "agents/protocol-designer.md"
+    description: |
+      Designs the concrete protocol: variables, datasets, named baselines,
+      metrics, ablations, power/sample size, confounds, pre-registered
+      success/failure criteria, and estimated compute.
+
+  - id: "design-critic"
+    role: "worker"
+    file: "agents/design-critic.md"
+    description: |
+      Reviews a draft protocol like a skeptical reviewer, looking for strawman
+      baselines, missing controls, insufficient power, unfalsifiable claims, and
+      outcomes that would be hard to interpret.
+
+workflow:
+  entry_point: "experiment-lead"
+  description: |
+    1. User gives the lead a hypothesis, optionally with a hypothesis-shortlist path.
+    2. Lead reads the source material, frames the experiment, and confirms scope,
+       rigor, and compute budget in one checkpoint.
+    3. Lead dispatches protocol-designer to draft a full implementation-ready protocol.
+    4. Lead dispatches design-critic to attack the draft and return required fixes.
+    5. Lead reconciles the critique, writes ./experiments/protocol-<slug>.md, and
+       reports the next natural step: the research-engineer pack.
+  checkpoints:
+    - "Before finalizing the protocol, the lead confirms scope, rigor level, and compute budget."
+
+inputs:
+  - name: "hypothesis"
+    type: "text"
+    required: true
+    description: "The falsifiable hypothesis to test. Ideally copied from research-ideation-lab's shortlist."
+    example: "A contrastive proprioceptive auxiliary loss improves low-data sample efficiency but not asymptotic performance."
+  - name: "hypothesis_path"
+    type: "text"
+    required: false
+    description: "Optional path to a hypothesis shortlist or notes file that grounds the hypothesis."
+    example: "./research-output/hypothesis-shortlist.md"
+  - name: "compute_budget"
+    type: "choice"
+    required: false
+    default: "single-gpu"
+    description: "Hardware envelope that constrains design choices and power/sample-size recommendations."
+    choices: ["laptop-cpu", "single-gpu", "multi-gpu", "cluster"]
+  - name: "rigor"
+    type: "choice"
+    required: false
+    default: "publication"
+    description: "How strong the design should be: quick-check for a cheap pilot, publication for a defensible study."
+    choices: ["quick-check", "publication"]
+
+outputs:
+  - name: "protocol"
+    type: "file"
+    format: "markdown"
+    description: "Implementation-ready experimental protocol saved to ./experiments/protocol-<slug>.md, with hypothesis, variables, datasets, baselines, metrics, ablations, power, confounds, success/failure criteria, and estimated compute."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/experiment-lead.md"
+        dest: "experiment-lead.md"
+      - source: "agents/protocol-designer.md"
+        dest: "protocol-designer.md"
+      - source: "agents/design-critic.md"
+        dest: "design-critic.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/experiment-designer/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

@@ -1,0 +1,55 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一个由三个 agent 组成的团队,能把原始的会议记录转写文本变成一份排版精美的
+  Notion 页面,其中包含摘要、决议和带跟踪的待办事项,随后还可以选择在 Slack
+  中发布通知。它专为办公室里反复出现的工作流而设计——“会议结束 → 总得有人来
+  写纪要”。它就是来替代那个“有人”的。
+workflow_description: |
+  1. 用户用一个会议记录路径和可选的元数据(会议标题、参会者、目标 Notion 父
+     页面)来调用经理。
+  2. 经理在一轮内确认必需参数(notion 父页面、会议记录是否可读),其余则采用
+     默认值。
+  3. 经理并行派发 summary-writer 和 action-extractor——两者读取同一份会议
+     记录,彼此之间无需协调。
+  4. 经理撰写最终文档,将摘要 + 决议 + 开放性问题 + 待办事项整合起来,并按
+     Notion 块(blocks)的格式排版。
+  5. 经理通过 Notion MCP 在指定的父页面下发布一个新页面,并把本地 markdown
+     备份写入 ./meeting-notes/<date>-<slug>.md。
+  6. 如果指定了 Slack 频道且已配置 Slack MCP,经理会发布一条简短通知,链接到
+     新建的 Notion 页面。
+  7. 经理回报 Notion URL 和本地备份路径。
+agents:
+  notes-coordinator: |
+    面向用户的经理。接收一个会议记录路径和会议元数据,把摘要和待办事项抽取
+    工作委派给工人,撰写最终的 Notion 页面,通过 Notion MCP 发布,并可选地
+    发布到 Slack。
+  summary-writer: |
+    读取会议记录并产出三样东西:一段 3 到 5 句的执行摘要、一份达成的决议
+    清单,以及一份尚未解决的开放性问题清单。它不抽取待办事项——那是另一名
+    工人的工作。
+  action-extractor: |
+    读取会议记录,并抽取每一项待办事项,附带负责人(指名)和截止日期(明确
+    给出或推断得出)。它会以结构化清单的形式返回这些事项,可直接用于 Notion
+    复选框或任务跟踪器。
+inputs:
+  transcript_path: |
+    会议记录文件的路径(markdown、纯文本,或 Zoom/Otter/Fireflies 风格的
+    转写文本)。
+  meeting_title: |
+    生成的 Notion 页面的标题。如果省略,经理会从会议记录中推断一个。
+  attendees: |
+    以逗号分隔的参会者姓名。如果省略,工人会从会议记录中的发言人标签推断
+    出参会者。
+  notion_parent_page_id: |
+    新建的会议纪要页面将创建在其下的 Notion 页面 ID(或页面 URL)。Notion
+    MCP 需要对该页面拥有写入权限。
+  post_to_slack_channel: |
+    用于会后通知的可选 Slack 频道名称(例如 '#product')。如果未配置 Slack
+    MCP,则会被跳过。
+outputs:
+  notion_page_url: |
+    新建的、包含已处理纪要的 Notion 页面的 URL。
+  local_backup: |
+    相同内容的本地 markdown 备份,保存至 ./meeting-notes/<date>-<slug>.md。
+  slack_message: |
+    如果执行了 Slack 发布,则为已发送的消息(用于留存记录)。

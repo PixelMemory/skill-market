@@ -1,0 +1,169 @@
+# Skill Pack Manifest — ML Research Assistant
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "ml-research-assistant"
+name: "Research Assistant for ML Papers"
+version: "0.2.0"
+description: |
+  A team of three agents that does a professor-grade literature review for
+  machine learning research — not just summaries, but a genuine gap analysis.
+  The synthesis manager scopes the question, delegates discovery to a
+  paper-finder (which traces citation lineage to separate seminal from
+  derivative work) and deep reading to a paper-analyst (which assesses
+  methodological rigor and threats to validity, not just results). You get
+  back an annotated paper list, rigor-aware per-paper summaries, a related-work
+  draft that names the schools of thought, surfaces contradictions, and states
+  the open gap, and a BibTeX bibliography. This is the literature stage of the
+  research suite (ideation → experiment design → engineering → writing follow).
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "research-assistant"
+category: "academic-research"
+audience:
+  - "grad-students"
+  - "researchers"
+  - "ml-practitioners"
+tags:
+  - "machine-learning"
+  - "literature-review"
+  - "arxiv"
+  - "research"
+  - "multi-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Tested on Claude Code with web search and web fetch tools enabled. Works
+        best when the project has a writable scratch directory for downloaded PDFs.
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Custom GPT manual-paste variant. Collapses finder, analyst, and
+        synthesis-manager behavior into one GPT conversation. Web Browse is
+        strongly recommended; uploaded PDFs can be used for deep reading.
+
+  required_tools:
+    - id: "web_search"
+      reason: "Search arXiv and Semantic Scholar for papers on the user's topic."
+    - id: "web_fetch"
+      reason: "Download paper PDFs and HTML abstracts."
+    - id: "read_file"
+      reason: "Read downloaded PDFs and source files when extracting methods."
+    - id: "write_file"
+      reason: "Save per-paper summaries, the related-work draft, and the BibTeX file."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "synthesis-manager"
+    role: "manager"
+    file: "agents/synthesis-manager.md"
+    description: |
+      User-facing agent. Takes a research topic, plans the literature review,
+      delegates to paper-finder and paper-analyst, checkpoints with the user
+      at key moments, and composes the final outputs.
+
+  - id: "paper-finder"
+    role: "worker"
+    file: "agents/paper-finder.md"
+    description: |
+      Searches arXiv and Semantic Scholar for papers relevant to a topic.
+      Returns a ranked, annotated list with titles, authors, abstracts, and
+      links — not a single paper, but a curated set ready for deep reading.
+
+  - id: "paper-analyst"
+    role: "worker"
+    file: "agents/paper-analyst.md"
+    description: |
+      Deeply reads a single paper PDF. Extracts the problem statement, method,
+      experimental setup, results, and limitations. Returns a structured
+      one-page summary suitable for a literature review.
+
+workflow:
+  entry_point: "synthesis-manager"
+  description: |
+    1. User opens a conversation with the synthesis manager and provides a research topic.
+    2. Manager clarifies scope (time range, paper count, sub-questions) — single round of
+       questions, then commits.
+    3. Manager delegates to paper-finder with the refined query. Receives a ranked list.
+    4. Manager presents the list to the user and asks for confirmation (checkpoint #1).
+    5. For each confirmed paper, manager delegates to paper-analyst. Analyst returns a
+       structured summary. Manager streams progress to the user as papers complete.
+    6. Manager composes a draft "related work" section synthesizing the analyses
+       (checkpoint #2 — confirms scope before writing).
+    7. Manager saves all outputs (paper list, summaries, draft, BibTeX) and reports
+       file locations to the user.
+  checkpoints:
+    - "After the paper list is generated, the manager confirms which papers to deep-read before spending tokens."
+    - "Before writing the related-work draft, the manager confirms the synthesis angle with the user."
+
+inputs:
+  - name: "research_topic"
+    type: "text"
+    required: true
+    description: "The research question or topic to investigate. Be specific — 'transformer attention mechanisms for long-context' beats 'NLP'."
+    example: "Constitutional AI methods for LLM alignment"
+  - name: "num_papers"
+    type: "number"
+    required: false
+    default: 10
+    description: "How many papers to deep-read. Defaults to 10. The finder typically returns ~30 and the user picks from those."
+  - name: "time_range"
+    type: "text"
+    required: false
+    default: "last 2 years"
+    description: "How recent papers should be. Free-form text (e.g., 'last 2 years', 'since 2020', 'all time')."
+  - name: "include_preprints"
+    type: "boolean"
+    required: false
+    default: true
+    description: "Whether to include arXiv preprints alongside peer-reviewed work."
+
+outputs:
+  - name: "paper_list"
+    type: "file"
+    format: "markdown"
+    description: "Annotated, ranked list of relevant papers found by paper-finder. Saved to ./research-output/paper-list.md."
+  - name: "paper_summaries"
+    type: "files"
+    format: "markdown"
+    description: "One structured summary per deep-read paper. Saved to ./research-output/summaries/<paper-id>.md."
+  - name: "related_work_draft"
+    type: "file"
+    format: "markdown"
+    description: "A draft 'related work' section synthesizing the summaries. Designed to be edited, not pasted as-is. Saved to ./research-output/related-work-draft.md."
+  - name: "bibliography"
+    type: "file"
+    format: "bibtex"
+    description: "BibTeX file with all references. Saved to ./research-output/references.bib."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/synthesis-manager.md"
+        dest: "synthesis-manager.md"
+      - source: "agents/paper-finder.md"
+        dest: "paper-finder.md"
+      - source: "agents/paper-analyst.md"
+        dest: "paper-analyst.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/ml-research-assistant/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

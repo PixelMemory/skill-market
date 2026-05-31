@@ -1,0 +1,126 @@
+# Skill Pack Manifest — Data Analyst
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "data-analyst"
+name: "Data Analyst"
+version: "0.1.0"
+description: |
+  A solo data-analysis agent for analysts, product managers, founders, and
+  small-business owners. It loads a CSV, TSV, or parquet file; audits shape,
+  types, missingness, distributions, and outliers; answers the user's question
+  with pandas-backed analysis; produces 2-4 honest labeled figures; and writes
+  a findings report that separates what the data shows from what it cannot
+  answer.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "data-analyst"
+category: "data"
+audience:
+  - "analysts"
+  - "product-managers"
+  - "founders"
+  - "small-business-owners"
+tags:
+  - "data-analysis"
+  - "pandas"
+  - "eda"
+  - "figures"
+  - "solo-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Tested as a Claude Code solo agent using Bash with Python/pandas. Works
+        with local CSV, TSV, and parquet files.
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Manual-paste Custom GPT variant for uploaded tabular data. Requires file
+        uploads and Advanced Data Analysis / Code Interpreter; without Python
+        execution it should return an analysis plan, not computed findings.
+
+  required_tools:
+    - id: "shell"
+      reason: "Inspect files and run Python analysis scripts from the project shell."
+    - id: "code_execution"
+      reason: "Execute pandas/statistics/plotting code and capture outputs."
+    - id: "read_file"
+      reason: "Read the source dataset or supporting notes when needed."
+    - id: "write_file"
+      reason: "Write the findings report and generated figures."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "data-analyst"
+    role: "solo"
+    file: "agents/data-analyst.md"
+    description: |
+      Loads a tabular dataset, performs EDA and data-quality checks, answers the
+      user's question with pandas-backed analysis, generates 2-4 honest figures,
+      and writes a clear findings report with caveats.
+
+workflow:
+  entry_point: "data-analyst"
+  description: |
+    1. User provides a data_path and question.
+    2. Agent inspects the file, loads it with pandas, and reports shape, columns,
+       data types, missingness, duplicate keys, and obvious outliers.
+    3. Agent chooses the analysis needed to answer the question, avoiding causal
+       claims unless the design actually supports them.
+    4. Agent generates 2-4 labeled figures and writes a markdown findings report.
+    5. Agent reports the report path, figure paths, and the main caveats.
+  checkpoints: []
+
+inputs:
+  - name: "data_path"
+    type: "text"
+    required: true
+    description: "Path to a CSV, TSV, or parquet file."
+    example: "./data/activation_events.csv"
+  - name: "question"
+    type: "text"
+    required: true
+    description: "The business, product, or analysis question to answer."
+    example: "Which onboarding step is most associated with 30-day retention?"
+  - name: "save_report"
+    type: "boolean"
+    required: false
+    default: true
+    description: "Whether to save the markdown report and figures. Defaults to true."
+
+outputs:
+  - name: "findings_report"
+    type: "file"
+    format: "markdown"
+    description: "Markdown report saved under ./analysis/<slug>/findings.md when save_report is true."
+  - name: "figures"
+    type: "files"
+    description: "Two to four PNG figures saved under ./analysis/<slug>/figures/."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/data-analyst.md"
+        dest: "data-analyst.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/data-analyst/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

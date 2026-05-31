@@ -1,0 +1,13 @@
+Skill Market
+Copyright 2026 Skill Market contributors
+
+Licensed under the Apache License, Version 2.0 (the "License").
+You may obtain a copy of the License in the LICENSE file at the root of
+this repository, or at:
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+This repository contains both software (the `cli/` and `web/` directories)
+and skill packs (the `packs/` directory). All of it — code and pack content
+alike — is licensed under Apache-2.0. Contributions are accepted under the
+same license (inbound = outbound); see CONTRIBUTING.md.

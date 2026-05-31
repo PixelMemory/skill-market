@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skill-market.example/schemas/manifest-1.0.json",
+  "title": "Skill Pack Manifest",
+  "description": "Schema for pack.yaml. Validates a v1.0 skill pack manifest.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "version",
+    "description",
+    "author",
+    "role",
+    "category",
+    "audience",
+    "compatibility",
+    "agents",
+    "workflow",
+    "install"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "description": "Pack format spec version this manifest targets.",
+      "type": "string",
+      "enum": ["1.0"]
+    },
+    "id": {
+      "description": "Globally unique pack identifier. Lowercase kebab-case.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "minLength": 3,
+      "maxLength": 64
+    },
+    "name": {
+      "description": "Human-readable pack name shown in the marketplace.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 80
+    },
+    "version": {
+      "description": "Pack version. SemVer (MAJOR.MINOR.PATCH).",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+    },
+    "description": {
+      "description": "One-paragraph plain-English summary of what the pack does.",
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 1000
+    },
+    "author": {
+      "type": "object",
+      "required": ["name", "handle"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "handle": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "maxLength": 39
+        },
+        "url": { "type": "string", "format": "uri" },
+        "contact": { "type": "string" }
+      }
+    },
+    "role": {
+      "description": "The job role this pack fulfills. Controlled vocabulary.",
+      "type": "string",
+      "examples": ["research-assistant", "data-analyst", "writing-coach"]
+    },
+    "category": {
+      "description": "Top-level marketplace category.",
+      "type": "string",
+      "examples": ["academic-research", "writing", "data", "office", "education"]
+    },
+    "audience": {
+      "description": "Who this pack is built for. At least one entry.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 10,
+      "items": { "type": "string", "maxLength": 32 }
+    },
+    "compatibility": {
+      "type": "object",
+      "required": ["platforms", "required_tools"],
+      "additionalProperties": false,
+      "properties": {
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "tested"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": ["claude-code", "gpt", "grok", "deepseek", "glm", "gemini"]
+              },
+              "tested": { "type": "boolean" },
+              "status": {
+                "type": "string",
+                "enum": ["supported", "planned", "unsupported"]
+              },
+              "recommended_model": { "type": "string" },
+              "minimum_model": { "type": "string" },
+              "notes": { "type": "string", "maxLength": 500 }
+            }
+          }
+        },
+        "required_tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "web_search",
+                  "web_fetch",
+                  "read_file",
+                  "write_file",
+                  "edit_file",
+                  "shell",
+                  "code_execution",
+                  "image_generation"
+                ]
+              },
+              "reason": { "type": "string", "minLength": 10 }
+            }
+          }
+        },
+        "required_mcp_servers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "package": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "agents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "role", "file", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["manager", "worker", "solo"]
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^(?![A-Za-z]:[\\\\/])(?![\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)).+$"
+          },
+          "description": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "required": ["entry_point", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "entry_point": { "type": "string" },
+        "description": { "type": "string", "minLength": 20 },
+        "checkpoints": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "required", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "type": {
+            "type": "string",
+            "enum": ["text", "number", "file", "choice", "boolean"]
+          },
+          "required": { "type": "boolean" },
+          "description": { "type": "string" },
+          "default": {},
+          "example": {},
+          "choices": { "type": "array" }
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "type": {
+            "type": "string",
+            "enum": ["text", "file", "files", "data"]
+          },
+          "format": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "install": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["type", "destination", "files"],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "description": "How the install behaves. `subagents`/`skills`/`extension` are file copies that the host platform auto-loads. `manual-paste` is a file copy whose target is a system the user has to paste into manually (e.g., Custom GPT instructions).",
+            "type": "string",
+            "enum": ["subagents", "skills", "extension", "manual-paste"]
+          },
+          "destination": {
+            "type": "string",
+            "pattern": "^(?![A-Za-z]:[\\\\/])(?![\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)).+$"
+          },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["source", "dest"],
+              "additionalProperties": false,
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "pattern": "^(?![A-Za-z]:[\\\\/])(?![\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)).+$"
+                },
+                "dest": {
+                  "type": "string",
+                  "pattern": "^(?![A-Za-z]:[\\\\/])(?![\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)).+$"
+                }
+              }
+            }
+          },
+          "paste_target": {
+            "description": "For type=manual-paste only. Human-readable name of the system the user should paste into (e.g., 'Custom GPT instructions field').",
+            "type": "string"
+          },
+          "paste_url": {
+            "description": "For type=manual-paste only. URL of the page where the user pastes the exported file.",
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,114 @@
+name: validate-pack
+
+on:
+  pull_request:
+    paths:
+      - "packs/**"
+      - "spec/manifest.schema.json"
+      - "install/validate-pack.sh"
+      - ".github/workflows/validate-pack.yml"
+  push:
+    branches: [main]
+    paths:
+      - "packs/**"
+      - "spec/manifest.schema.json"
+      - "install/validate-pack.sh"
+
+jobs:
+  validate:
+    name: Validate changed packs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # need full history to diff against base ref
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python deps for validator
+        run: pip install pyyaml jsonschema
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Identify changed pack directories
+        id: changed
+        run: |
+          set -euo pipefail
+          BASE="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            # First commit on a branch, or push-to-main first push.
+            # Validate all packs in this case.
+            PACKS=$(ls -d packs/*/ 2>/dev/null | sed 's:/$::' | tr '\n' ' ')
+          else
+            CHANGED_FILES=$(git diff --name-only "$BASE"..HEAD || true)
+            PACKS=$(echo "$CHANGED_FILES" \
+                    | grep -E '^packs/[^/]+/' \
+                    | sed -E 's|^(packs/[^/]+)/.*|\1|' \
+                    | sort -u \
+                    | tr '\n' ' ' || true)
+          fi
+          if [ -z "$PACKS" ]; then
+            echo "No pack directories changed."
+            echo "packs=" >> "$GITHUB_OUTPUT"
+          else
+            echo "Changed pack directories: $PACKS"
+            echo "packs=$PACKS" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate each changed pack (strict)
+        if: steps.changed.outputs.packs != ''
+        run: |
+          set -e
+          FAILED=()
+          for pack in ${{ steps.changed.outputs.packs }}; do
+            echo "::group::Validating $pack"
+            if ! ./install/validate-pack.sh "$pack" --strict; then
+              FAILED+=("$pack")
+            fi
+            echo "::endgroup::"
+          done
+          if [ ${#FAILED[@]} -gt 0 ]; then
+            echo "::error::Validation failed for: ${FAILED[*]}"
+            exit 1
+          fi
+
+      - name: Smoke install each changed pack
+        if: steps.changed.outputs.packs != ''
+        run: |
+          set -e
+          FAILED=()
+          mkdir -p /tmp/smoke-target
+          cd cli && npm install --silent && cd ..
+          for pack in ${{ steps.changed.outputs.packs }}; do
+            echo "::group::Smoke install $pack"
+            rm -rf /tmp/smoke-target/.claude /tmp/smoke-target/.skill-market /tmp/smoke-target/skill-market-exports
+            if ! node cli/bin/skill-market.js install "$pack" /tmp/smoke-target --local --no-telemetry --force; then
+              FAILED+=("$pack")
+            fi
+            # Also try platform variants if declared
+            VARIANTS=$(grep -E '^  [a-z]' "$pack/pack.yaml" \
+                       | awk -F: '/install:/{flag=1; next} flag && /^  [a-z]/ {print $1}' \
+                       | tr -d ' ' || true)
+            echo "::endgroup::"
+          done
+          if [ ${#FAILED[@]} -gt 0 ]; then
+            echo "::error::Smoke install failed for: ${FAILED[*]}"
+            exit 1
+          fi
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -z "${{ steps.changed.outputs.packs }}" ]; then
+            echo "No packs to validate."
+          else
+            echo "Validated and smoke-installed: ${{ steps.changed.outputs.packs }}"
+          fi

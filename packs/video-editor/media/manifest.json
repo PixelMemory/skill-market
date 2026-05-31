@@ -1,0 +1,20 @@
+{
+  "items": [
+    {
+      "src": "filmstrip.png",
+      "caption": "Before → after: a 40s take cut to 28.2s — filler, 5.5s of dead air, and an abandoned retake removed; the 4 real points kept and captioned."
+    },
+    {
+      "src": "edited.gif",
+      "caption": "The edited clip playing: burned-in captions, advancing timecode and progress bar. (Synthetic demo source — real footage renders via ffmpeg.)"
+    },
+    {
+      "src": "timeline.png",
+      "caption": "The Edit Decision List as a timeline — green kept, red cut. The render is a pure function of this EDL + the source."
+    },
+    {
+      "src": "flow.png",
+      "caption": "The three agents: video-lead orchestrates transcript-editor (decides the cuts) and render-engineer (executes them with ffmpeg)."
+    }
+  ]
+}

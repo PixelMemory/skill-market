@@ -1,0 +1,42 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  面向学生的单智能体抽认卡生成器。给它一个教材章节、课堂笔记或你自己的
+  学习总结,它就能生成一套可用于间隔重复的抽认卡,并以可导入 Anki 的 TSV
+  格式输出。其设计围绕有效抽认卡的原则:单一事实、最小上下文、对定义采用
+  填空式挖空(cloze deletion),以及显式地避免有歧义的提示。
+workflow_description: |
+  1. 用户将智能体指向一个源文件(Markdown、纯文本,或转换为 Markdown 的
+     PDF)。可选:一个牌组名称和一个卡片数量目标。
+  2. 智能体在一轮交互内确认源文件、范围(整个文件还是特定章节)以及目标
+     卡片数量。
+  3. 智能体运用有效抽认卡设计原则识别单一事实——最小信息量原则、避免歧义、
+     对定义优先采用填空式挖空、将相关但相异的概念分开。
+  4. 智能体以 TSV 格式生成卡片,包含正面/背面和标签。保存该 .tsv 文件以及
+     一个逐张展示卡片、供人工审阅的 Markdown 附属文件。
+  5. 智能体反馈统计信息(已生成的卡片数、导入耗时、所用标签),并附上一段
+     "请优先审阅这些"的说明,指出哪些卡片最可能需要编辑。
+agents:
+  flashcard-maker: |
+    唯一的智能体。读取源文件(章节、笔记、总结),识别单一事实和关键概念,
+    运用《Twenty rules of formulating knowledge》(Wozniak)中的原则生成
+    抽认卡,并将其写入一个可导入 Anki 的 TSV 文件,外加一个供人工审阅的
+    Markdown 附属文件。
+inputs:
+  source_file: |
+    源材料的路径。可以是 Markdown、纯文本,或任何可作为文本读取的文件。
+    PDF 需要先转换。
+  deck_name: |
+    在 Anki 中的牌组名称。默认使用源文件名。
+  target_card_count: |
+    大致要生成的卡片数量。智能体会根据材料的信息密度上下浮动 ±20%。
+  include_clozes: |
+    若为 true,定义类事实会被格式化为填空式挖空(cloze-deletion)卡片
+    (Anki 的 `{{c1::word}}` 语法)。若为 false,则所有卡片都是简单的
+    正面/背面形式。
+outputs:
+  anki_deck: |
+    可导入 Anki 的 TSV 文件。包含 Front、Back、Tags 三列。保存至
+    ./flashcards/<deck-slug>.tsv。
+  review_sidecar: |
+    每张卡片的人类可读版本,供导入前审阅。保存至
+    ./flashcards/<deck-slug>-review.md。

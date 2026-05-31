@@ -1,0 +1,40 @@
+# Dependencies (NEVER commit — these would bloat the repo and every CLI install
+# tarball, since `skillmarket install` downloads the whole-repo tarball from GitHub)
+node_modules/
+**/node_modules/
+.pnp
+.pnp.js
+
+# Next.js build output
+.next/
+web/.next/
+out/
+
+# Build-time artifact: pack media is synced here from packs/<id>/media at build
+web/public/pack-media/
+
+# npm pack / publish artifacts
+*.tgz
+
+# Test / coverage
+coverage/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Local scratch (demos, scratch dirs) — keep real artifacts in planning/demo/
+/tmp-*
+scratch/

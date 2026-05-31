@@ -1,0 +1,45 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一个由三名智能体组成的学术写作团队,能够把 research-engineer 生成的分析报告、
+  相关工作(related work)笔记以及一个研究假设,转化为达到可发表水准的论文初稿
+  章节。写作负责人(writing lead)确认投稿会议(venue)与表述方式,章节起草者
+  (section drafter)使用确切的来源数字和诚实的措辞撰写方法/结果/相关工作/摘要,
+  而 Reviewer 2 则对缺乏依据的论断、遗漏的局限性、引用缺口以及可复现性问题进行
+  对抗式审查。
+workflow_description: |
+  1. 用户提供一份分析报告、一个可选的相关工作路径、一个可选的研究假设、目标投稿
+     会议(venue)以及所需的章节。
+  2. 负责人读取原始材料,并在一个检查点(checkpoint)中确认投稿会议、篇幅与表述
+     方式。
+  3. 负责人调度 section-drafter 撰写所请求的章节。
+  4. 负责人将原始材料文件与初稿章节一并交给 reviewer-2 进行审阅。
+  5. 负责人完成必要的修订,写入 ./paper/<section>.md 文件以及
+     ./paper/reviewer-2-report.md,并报告任何来源数据方面的缺口。
+agents:
+  writing-lead: |
+    面向用户的管理者。读取源文件,确认投稿会议/篇幅/表述方式,调度起草和对抗式
+    审阅,然后写入最终的初稿章节以及审阅报告。
+  section-drafter: |
+    以学术文风起草所请求的论文章节。每一个数字都必须来自分析报告,每一项论断都
+    必须依据证据进行恰当的措辞限定,引用也必须使用相关工作来源中的引用键。
+  reviewer-2: |
+    对抗式审阅者。将数字和论断与源文件交叉核对,找出缺乏依据的论断和被隐藏的
+    局限性,并返回一份待修订清单以及一份需要预先应对的质疑列表。
+inputs:
+  analysis_path: |
+    指向 research-engineer 分析报告的路径。
+  related_work_path: |
+    指向相关工作初稿或笔记的路径,其中包含 BibTeX 引用键。
+  hypothesis: |
+    最初的研究假设,用于使论文的表述方式与实验保持一致。
+  venue: |
+    目标投稿会议或文风约束,例如 NeurIPS 短论文(short paper)或 CHI
+    late-breaking work。
+  sections: |
+    需要起草的章节。默认包含摘要、引言、相关工作、方法、结果以及局限性。
+outputs:
+  draft_sections: |
+    所请求的初稿章节,保存于 ./paper/<section>.md。
+  reviewer_report: |
+    Reviewer 2 的质疑、来源交叉核对结果以及修订清单,保存到
+    ./paper/reviewer-2-report.md。

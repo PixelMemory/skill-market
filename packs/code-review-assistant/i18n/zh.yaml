@@ -1,0 +1,30 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一个单代理(single-agent)的代码评审工具,它读取一个 git diff(或指定的文件范围),
+  并返回一份结构化的评审:正确性 bug、安全隐患、风格问题以及建议的修复方案——每一项都
+  标注了严重程度。它专为那些希望在推送前有“第二双眼睛”、以及希望将其用作 PR 前检查的
+  个人开发者而设计。
+workflow_description: |
+  1. 用户带着一个目标调用代理——目标可以是一个 git ref 范围(例如 "HEAD~3..HEAD")、
+     一个具体的文件路径,或一个 GitHub PR 链接。
+  2. 代理获取 diff(根据输入类型,通过 `git diff` 或通过 github MCP)。
+  3. 代理阅读 diff 中引用的所有文件以获取上下文。
+  4. 代理生成一份结构化评审:按严重程度分组的发现(blocker / major / minor / nit),
+     每一项都带有 file:line 引用和一个具体的建议修复方案。
+  5. 代理将报告写入 `./reviews/<timestamp>-<target-slug>.md`,并报告该路径。
+agents:
+  code-reviewer: |
+    唯一的代理。接收一个目标(一个 git ref 范围、一个具体的文件路径,或在 github MCP
+    可用时一个 GitHub PR 链接),生成一份按严重程度分类的结构化评审,并将报告写入磁盘。
+inputs:
+  target: |
+    要评审什么。以下之一:一个 git ref 范围(如 'HEAD~3..HEAD')、一个单独的文件路径,
+    或一个 GitHub PR 链接(需要 github MCP)。
+  focus: |
+    可选,用于收窄评审的关注点。
+  severity_threshold: |
+    过滤掉低于该严重程度的发现。默认包含直到 nit 级别在内的所有发现。
+outputs:
+  review_report: |
+    结构化评审,发现按严重程度分组,每一项都带有 file:line 引用和建议的修复方案。
+    保存至 ./reviews/<timestamp>-<target-slug>.md。

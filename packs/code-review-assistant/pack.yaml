@@ -1,0 +1,133 @@
+# Skill Pack Manifest — Code Review Assistant
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "code-review-assistant"
+name: "Code Review Assistant"
+version: "0.1.0"
+description: |
+  A single-agent code reviewer that reads a git diff (or a specified file range)
+  and returns a structured review: correctness bugs, security concerns, style
+  issues, and suggested fixes — each rated by severity. Designed for solo
+  developers who want a second pair of eyes before pushing, and for use as a
+  pre-PR check.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "code-reviewer"
+category: "developer-tools"
+audience:
+  - "solo-developers"
+  - "open-source-maintainers"
+  - "small-engineering-teams"
+tags:
+  - "code-review"
+  - "git"
+  - "bug-detection"
+  - "solo-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Works best in a project where git is initialized and the working tree is
+        clean apart from the changes being reviewed. The agent uses shell access
+        to invoke git for diff retrieval.
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Shipped as a Custom GPT variant. Install with `--platform gpt` to get
+        an instructions file ready to paste into the Custom GPT editor. Tool
+        availability differs from Claude Code — Web Browse and Code Interpreter
+        replace shell git and file reads, which is why the GPT-flavored prompt
+        is a separate file under platforms/gpt/.
+
+  required_tools:
+    - id: "read_file"
+      reason: "Read the full content of files referenced in the diff for context."
+    - id: "shell"
+      reason: "Invoke git commands to retrieve diffs and file history."
+    - id: "write_file"
+      reason: "Save the review report to disk for later reference."
+
+  # Optional MCP servers: declared as informational. The pack works without them
+  # using shell git, but a github MCP server makes PR review smoother.
+  required_mcp_servers:
+    - name: "github"
+      package: "@modelcontextprotocol/server-github"
+      reason: "OPTIONAL — enables review of PRs by URL rather than only local diffs. The pack falls back to shell git if this MCP isn't configured."
+
+agents:
+  - id: "code-reviewer"
+    role: "solo"
+    file: "agents/code-reviewer.md"
+    description: |
+      Sole agent. Takes a target (a git ref range, a specific file path, or a
+      GitHub PR URL if the github MCP is available), produces a structured
+      review categorized by severity, and writes the report to disk.
+
+workflow:
+  entry_point: "code-reviewer"
+  description: |
+    1. User invokes the agent with a target — either a git ref range (e.g., "HEAD~3..HEAD"),
+       a specific file path, or a GitHub PR URL.
+    2. Agent retrieves the diff (via `git diff` or via the github MCP, depending on input type).
+    3. Agent reads any files referenced in the diff for context.
+    4. Agent produces a structured review: findings grouped by severity (blocker / major / minor / nit),
+       each with a file:line reference and a concrete suggested fix.
+    5. Agent writes the report to `./reviews/<timestamp>-<target-slug>.md` and reports the path.
+  checkpoints: []   # Solo pack with deterministic flow — no user checkpoints needed.
+
+inputs:
+  - name: "target"
+    type: "text"
+    required: true
+    description: "What to review. One of: a git ref range like 'HEAD~3..HEAD', a single file path, or a GitHub PR URL (requires github MCP)."
+    example: "HEAD~1..HEAD"
+  - name: "focus"
+    type: "choice"
+    required: false
+    default: "all"
+    description: "Optionally narrow the review focus."
+    choices: ["all", "correctness", "security", "performance", "style"]
+  - name: "severity_threshold"
+    type: "choice"
+    required: false
+    default: "nit"
+    description: "Filter out findings below this severity. Defaults to including everything down to nits."
+    choices: ["blocker", "major", "minor", "nit"]
+
+outputs:
+  - name: "review_report"
+    type: "file"
+    format: "markdown"
+    description: "Structured review with findings grouped by severity, each with file:line reference and suggested fix. Saved to ./reviews/<timestamp>-<target-slug>.md."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/code-reviewer.md"
+        dest: "code-reviewer.md"
+
+  gpt:
+    # Custom GPT doesn't have a filesystem install — the user has to paste the
+    # instructions into the Custom GPT editor's "Instructions" field. So we
+    # export the file to a known location in the user's project and tell them
+    # what to do with it.
+    type: "manual-paste"
+    destination: "skill-market-exports/code-review-assistant/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

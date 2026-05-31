@@ -1,0 +1,164 @@
+# Skill Pack Manifest — Research Ideation Lab
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "research-ideation-lab"
+name: "Research Ideation Lab"
+version: "0.1.0"
+description: |
+  A three-agent team that turns a research gap into a ranked shortlist of
+  novel, falsifiable hypotheses. An idea generator produces a wide, diverse
+  candidate set; a skeptical-advisor critic attacks each one on novelty,
+  falsifiability, feasibility, and prior-art collision (checking the literature
+  to avoid reinventing known results); the lead synthesizes a shortlist with,
+  for each idea, why it matters and what would kill it. This is the "ideation"
+  stage of the research suite — it consumes a literature gap and feeds an
+  experiment design.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "research-ideation"
+category: "academic-research"
+audience:
+  - "researchers"
+  - "grad-students"
+  - "ml-practitioners"
+tags:
+  - "ideation"
+  - "hypotheses"
+  - "research"
+  - "novelty"
+  - "multi-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Tested on Claude Code with web search and web fetch enabled. Works best
+        when fed a gap analysis from the ml-research-assistant pack, but can
+        start from just a topic. Web access is used by the critic to check
+        prior art and reduce "reinventing a known result" failures.
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Manual-paste Custom GPT variant. Browsing improves prior-art checks; if
+        browsing is unavailable, novelty is explicitly marked best-effort and
+        verification queries are returned.
+
+  required_tools:
+    - id: "web_search"
+      reason: "Check whether a proposed hypothesis has already been tested (prior-art / novelty check)."
+    - id: "web_fetch"
+      reason: "Read abstracts of potentially-colliding prior work to judge true novelty."
+    - id: "read_file"
+      reason: "Read a literature gap analysis or notes the user provides as the starting point."
+    - id: "write_file"
+      reason: "Save the ranked hypothesis shortlist and the full idea log."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "ideation-lead"
+    role: "manager"
+    file: "agents/ideation-lead.md"
+    description: |
+      User-facing manager. Frames the gap, dispatches the generator for a wide
+      candidate set, routes the candidates through the critic, then synthesizes
+      a ranked shortlist with a recommended next step. Pauses once for the user
+      to steer risk appetite before committing to the shortlist.
+
+  - id: "idea-generator"
+    role: "worker"
+    file: "agents/idea-generator.md"
+    description: |
+      Produces a wide, deliberately diverse set of candidate hypotheses from a
+      gap — spanning incremental, contrarian, cross-domain, and moonshot ideas.
+      Optimizes for coverage and originality, not for being right; pruning is
+      the critic's job.
+
+  - id: "idea-critic"
+    role: "worker"
+    file: "agents/idea-critic.md"
+    description: |
+      The skeptical advisor. Scores each candidate on novelty (checking prior
+      art on the web), falsifiability, feasibility, and impact-if-true, and
+      writes the one experiment that would most quickly kill or confirm it.
+      Kills ideas that are already-known, untestable, or intractable.
+
+workflow:
+  entry_point: "ideation-lead"
+  description: |
+    1. User gives the lead a topic and (ideally) a gap analysis path, plus an
+       optional risk appetite.
+    2. Lead frames the gap crisply and confirms risk appetite in one round.
+    3. Lead dispatches idea-generator for N diverse candidate hypotheses.
+    4. Lead dispatches idea-critic to score and stress-test each candidate,
+       including a web prior-art check on the most promising ones.
+    5. Lead synthesizes a ranked shortlist (3-5) — each with why-it-matters,
+       what-would-kill-it, and a one-line first experiment — plus the full
+       idea log for the record.
+    6. Lead presents the shortlist and recommends the single hypothesis to take
+       into experiment design.
+  checkpoints:
+    - "After framing the gap, the lead confirms risk appetite (incremental / balanced / moonshot) before generating, so the candidate set matches what the user actually wants."
+
+inputs:
+  - name: "topic"
+    type: "text"
+    required: true
+    description: "The research area to ideate within. More specific is better."
+    example: "sample-efficient RL for robotic manipulation"
+  - name: "gap_analysis_path"
+    type: "text"
+    required: false
+    description: "Path to a literature gap analysis (e.g., the related-work draft from ml-research-assistant). If provided, ideas are grounded in it; if absent, the lead derives a rough gap from the topic and says so."
+    example: "./research-output/related-work-draft.md"
+  - name: "num_hypotheses"
+    type: "number"
+    required: false
+    default: 12
+    description: "How many candidate hypotheses the generator should produce before the critic prunes to a shortlist."
+  - name: "risk_appetite"
+    type: "choice"
+    required: false
+    default: "balanced"
+    description: "Steers the candidate mix. 'incremental' = safer, near-term. 'moonshot' = high-risk/high-reward. 'balanced' = a spread."
+    choices: ["incremental", "balanced", "moonshot"]
+
+outputs:
+  - name: "hypothesis_shortlist"
+    type: "file"
+    format: "markdown"
+    description: "Ranked shortlist of 3-5 hypotheses, each with novelty/feasibility/falsifiability assessment, why it matters, what would kill it, and a one-line first experiment. Saved to ./research-output/hypothesis-shortlist.md."
+  - name: "idea_log"
+    type: "file"
+    format: "markdown"
+    description: "The full candidate set the generator produced with the critic's scores, for the record. Saved to ./research-output/idea-log.md."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/ideation-lead.md"
+        dest: "ideation-lead.md"
+      - source: "agents/idea-generator.md"
+        dest: "idea-generator.md"
+      - source: "agents/idea-critic.md"
+        dest: "idea-critic.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/research-ideation-lab/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

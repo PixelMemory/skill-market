@@ -1,0 +1,36 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一个由三个智能体组成的研究设计团队,可将一个可证伪的假设转化为可直接用于实现的
+  实验方案。lead 负责框定范围和预算,protocol designer 负责确定变量、数据集、基线
+  (baseline)、指标、消融实验、统计功效、混杂因素以及成功/失败判定标准,critic 则
+  在最终方案定稿前,从功效不足的检验、稻草人式基线和无法解释的结果等角度对设计发起质疑。
+workflow_description: |
+  1. 用户向 lead 提供一个假设,可选地附带一个 hypothesis-shortlist 路径。
+  2. Lead 阅读原始材料,框定实验,并在一个检查点中确认范围、严谨程度和算力预算。
+  3. Lead 派遣 protocol-designer 起草一份完整的、可直接用于实现的实验方案。
+  4. Lead 派遣 design-critic 对草稿发起质疑,并返回必须修改的问题。
+  5. Lead 综合评审意见,写出 ./experiments/protocol-<slug>.md,并给出顺理成章的
+     下一步:research-engineer pack。
+agents:
+  experiment-lead: |
+    面向用户的管理者。阅读假设,一次性确认范围和预算,派遣 protocol designer 和
+    critic,协调各项修改,并撰写最终的、可直接用于实现的实验方案。
+  protocol-designer: |
+    设计具体的实验方案:变量、数据集、明确命名的基线、指标、消融实验、统计功效/样本量、
+    混杂因素、预先登记的成功/失败判定标准,以及算力估算。
+  design-critic: |
+    像一位持怀疑态度的审稿人那样审阅方案草稿,查找稻草人式基线、缺失的控制项、不足的
+    统计功效、无法证伪的命题,以及难以解释的结果。
+inputs:
+  hypothesis: |
+    待验证的可证伪假设。最好直接从 research-ideation-lab 的候选清单(shortlist)中复制。
+  hypothesis_path: |
+    可选:指向某个 hypothesis shortlist 或笔记文件的路径,用于为假设提供依据。
+  compute_budget: |
+    硬件范围,用于约束设计选择以及功效/样本量方面的建议。
+  rigor: |
+    设计应达到的强度:quick-check 用于低成本的试点研究,publication 用于经得起推敲的研究。
+outputs:
+  protocol: |
+    可直接用于实现的实验方案,保存至 ./experiments/protocol-<slug>.md,包含假设、变量、
+    数据集、基线、指标、消融实验、统计功效、混杂因素、成功/失败判定标准以及算力估算。

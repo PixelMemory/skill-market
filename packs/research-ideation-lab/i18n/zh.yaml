@@ -1,0 +1,51 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一个由三个智能体组成的团队,把研究空白转化为一份经过排序的精选清单,
+  列出新颖、可证伪的假设。idea generator 产出一个广泛、多样的候选集;
+  一位扮演怀疑型顾问的 critic 从新颖性、可证伪性、可行性以及与已有成果的
+  冲突(核查文献以避免重复发明已知结果)等方面逐一攻击;lead 则综合出一份
+  精选清单,为每条点子说明它为何重要、什么会推翻它。这是研究套件中的"构思"
+  阶段——它消化一份文献空白,并为实验设计提供输入。
+workflow_description: |
+  1. 用户给 lead 一个 topic,以及(最好)一个空白分析路径,外加一个可选的
+     风险偏好。
+  2. Lead 简洁地界定研究空白,并在一轮交互中确认风险偏好。
+  3. Lead 派遣 idea-generator 生成 N 个多样化的候选假设。
+  4. Lead 派遣 idea-critic 为每个候选打分并做压力测试,其中包括对最有希望的
+     那些点子做一次网络已有成果核查。
+  5. Lead 综合出一份经过排序的精选清单(3 至 5 条)——每条都附有"为何重要""什么
+     会推翻它"以及一行字描述的第一个实验——外加完整的 idea log 留作记录。
+  6. Lead 呈现精选清单,并推荐进入实验设计阶段时应采用的那一条假设。
+agents:
+  ideation-lead: |
+    面向用户的管理者。界定研究空白,派遣 generator 产出一个广泛的候选集,
+    将候选交给 critic 走一遍流程,然后综合出一份经过排序、附带推荐下一步的
+    精选清单。在确定精选清单之前,会暂停一次,让用户来掌舵风险偏好。
+  idea-generator: |
+    从一个研究空白出发,产出一个广泛、刻意求异的候选假设集——涵盖渐进式、
+    反主流、跨领域和登月级的点子。它为覆盖面和原创性而优化,而非为正确性
+    而优化;精简是 critic 的工作。
+  idea-critic: |
+    持怀疑态度的顾问。从新颖性(在网络上核查已有成果)、可证伪性、可行性以及
+    若成立的影响力等维度为每个候选打分,并撰写那个最能迅速推翻或确认它的实验。
+    否决那些已为人知、无法验证或难以处理的点子。
+inputs:
+  topic: |
+    要在其中进行构思的研究领域。越具体越好。
+  gap_analysis_path: |
+    一份文献空白分析的路径(例如来自 ml-research-assistant 的 related-work
+    草稿)。若提供,点子会以它为依据;若缺失,lead 会从 topic 推导出一个粗略的
+    研究空白并予以说明。
+  num_hypotheses: |
+    在 critic 精简为精选清单之前,generator 应产出多少个候选假设。
+  risk_appetite: |
+    引导候选的构成。'incremental'(渐进式)= 更稳妥、近期可行。'moonshot'(登月级)
+    = 高风险 / 高回报。'balanced'(均衡)= 一个有跨度的组合。
+outputs:
+  hypothesis_shortlist: |
+    经过排序的 3 至 5 条假设精选清单,每条都附有新颖性 / 可行性 / 可证伪性评估、
+    它为何重要、什么会推翻它,以及一行字描述的第一个实验。保存到
+    ./research-output/hypothesis-shortlist.md。
+  idea_log: |
+    generator 产出的完整候选集及 critic 的评分,留作记录。保存到
+    ./research-output/idea-log.md。

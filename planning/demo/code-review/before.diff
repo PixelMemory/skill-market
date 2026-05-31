@@ -1,0 +1,54 @@
+diff --git a/tests/test_users.py b/tests/test_users.py
+new file mode 100644
+index 0000000..9cecc8e
+--- /dev/null
++++ b/tests/test_users.py
+@@ -0,0 +1,4 @@
++def test_search_returns_matches(client, seed_users):
++    r = client.get("/api/users/search?q=ali")
++    assert r.status_code == 200
++    assert any(u["name"] == "Alice" for u in r.get_json())
+diff --git a/web/reports.py b/web/reports.py
+index 9015d81..f5e8fcf 100644
+--- a/web/reports.py
++++ b/web/reports.py
+@@ -16,3 +16,15 @@ def list_reports():
+         (current_user.id,),
+     )
+     return jsonify([dict(r) for r in rows])
++
++
++@bp.route("/api/reports/<report_id>/export")
++@login_required
++def export_report(report_id):
++    report = query("SELECT id, title, line_ids FROM reports WHERE id = ?", (report_id,))[0]
++    out = []
++    for line_id in report["line_ids"].split(","):
++        line = query("SELECT label, amount FROM report_lines WHERE id = ?", (line_id,))[0]
++        out.append(f"{line['label']},{line['amount']}")
++    body = "label,amount\n" + "\n".join(out)
++    return body, 200, {"Content-Type": "text/csv"}
+diff --git a/web/users.py b/web/users.py
+new file mode 100644
+index 0000000..2809234
+--- /dev/null
++++ b/web/users.py
+@@ -0,0 +1,18 @@
++"""User search endpoint (added in this PR)."""
++from flask import Blueprint, request, jsonify
++from flask_login import login_required
++
++from store.db import _conn
++
++bp = Blueprint("users", __name__)
++
++
++@bp.route("/api/users/search")
++@login_required
++def search_users():
++    q = request.args.get("q", "")
++    limit = request.args.get("limit", 20)
++    # Find users whose name matches the query.
++    sql = f"SELECT id, name, email FROM users WHERE name LIKE '%{q}%' LIMIT {limit}"
++    rows = _conn.execute(sql).fetchall()
++    return jsonify([dict(r) for r in rows])

@@ -1,0 +1,129 @@
+# Skill Pack Manifest — Changelog Writer
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "changelog-writer"
+name: "Changelog Writer"
+version: "0.1.0"
+description: |
+  A single-agent changelog writer. Given a git ref range (or "since the last tag"),
+  it reads the commits and produces a clean CHANGELOG.md entry following the
+  Keep-a-Changelog convention — grouped by Added / Changed / Deprecated / Removed
+  / Fixed / Security, in user-facing language, with merge commits and bot noise
+  filtered out. Designed for solo maintainers who keep forgetting to update the
+  changelog until release day.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "release-manager"
+category: "developer-tools"
+audience:
+  - "solo-developers"
+  - "open-source-maintainers"
+  - "small-engineering-teams"
+tags:
+  - "changelog"
+  - "release"
+  - "git"
+  - "keep-a-changelog"
+  - "solo-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Works in any project with a git history. If a CHANGELOG.md already
+        exists, the agent appends to it; otherwise it creates one at the
+        repo root following Keep-a-Changelog v1.1.0.
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Custom GPT manual-paste variant. Works from pasted or uploaded commit
+        logs, PR titles, diffs, and existing changelog excerpts. It cannot run
+        git or edit CHANGELOG.md directly.
+
+  required_tools:
+    - id: "shell"
+      reason: "Invoke git log, git diff, and git tag to discover the commit range and read commit messages."
+    - id: "read_file"
+      reason: "Read the existing CHANGELOG.md (if any) and any commit-referenced files needed for disambiguation."
+    - id: "write_file"
+      reason: "Write the new CHANGELOG entry to disk."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "changelog-writer"
+    role: "solo"
+    file: "agents/changelog-writer.md"
+    description: |
+      Sole agent. Takes a git ref range (e.g., "v1.2.0..HEAD" or "since-last-tag")
+      and a target version, reads commits, groups changes into Keep-a-Changelog
+      categories, writes an entry in user-facing prose, and either prepends to
+      CHANGELOG.md or creates one if none exists.
+
+workflow:
+  entry_point: "changelog-writer"
+  description: |
+    1. User invokes the agent with a target version (e.g., "1.3.0") and a ref range.
+       If no range is given, the agent computes "since the last git tag" automatically.
+    2. Agent reads the commit list with `git log --pretty=format:` plus the file
+       summary from `git diff --stat`.
+    3. Agent classifies each commit into Added / Changed / Deprecated / Removed /
+       Fixed / Security, ignoring merge commits and bot commits (Dependabot,
+       Renovate, GitHub Actions) unless the change is user-facing.
+    4. Agent rewrites each entry in user-facing language (no "wip", no commit-SHA
+       references; reader is an end user of the project, not the dev).
+    5. Agent reads the existing CHANGELOG.md if present, finds the right insertion
+       point (after `## [Unreleased]`, or at the top if no Unreleased section), and
+       writes the new entry.
+    6. Agent reports the path and the rendered entry inline for the user to skim.
+  checkpoints: []
+
+inputs:
+  - name: "version"
+    type: "text"
+    required: true
+    description: "The version number for the new changelog entry. SemVer format (e.g., '1.3.0')."
+    example: "1.3.0"
+  - name: "ref_range"
+    type: "text"
+    required: false
+    default: "since-last-tag"
+    description: "Git ref range to include. Defaults to 'since the last git tag'. Accepts standard git ranges (e.g., 'v1.2.0..HEAD', 'HEAD~20..HEAD')."
+    example: "v1.2.0..HEAD"
+  - name: "release_date"
+    type: "text"
+    required: false
+    description: "Date for the release header. Defaults to today (UTC, YYYY-MM-DD)."
+    example: "2026-05-27"
+
+outputs:
+  - name: "changelog_entry"
+    type: "file"
+    format: "markdown"
+    description: "The new entry, prepended to CHANGELOG.md (or written to a new file if none existed). Saved to ./CHANGELOG.md."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/changelog-writer.md"
+        dest: "changelog-writer.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/changelog-writer/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

@@ -1,0 +1,152 @@
+# Skill Pack Manifest — Paper Writer
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "paper-writer"
+name: "Paper Writer"
+version: "0.1.0"
+description: |
+  A three-agent academic writing team that turns a research-engineer analysis
+  report, related-work notes, and a hypothesis into publication-grade draft
+  sections. The writing lead confirms venue and framing, the section drafter
+  writes methods/results/related work/abstract with exact source numbers and
+  honest hedging, and Reviewer 2 red-teams unsupported claims, missing
+  limitations, citation gaps, and reproducibility problems.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "paper-writer"
+category: "academic-research"
+audience:
+  - "researchers"
+  - "grad-students"
+  - "ml-practitioners"
+tags:
+  - "paper-writing"
+  - "academic"
+  - "results"
+  - "reviewer-2"
+  - "multi-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Tested as a Claude Code subagent pack on markdown analysis and
+        related-work files. It writes draft sections locally under ./paper/.
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Manual-paste Custom GPT variant. Works from pasted analysis and
+        related-work notes; file uploads are optional, local file writes are not
+        available.
+
+  required_tools:
+    - id: "read_file"
+      reason: "Read the analysis report, related-work draft, and generated draft sections for cross-checking."
+    - id: "write_file"
+      reason: "Write draft paper sections and the Reviewer 2 report under ./paper/."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "writing-lead"
+    role: "manager"
+    file: "agents/writing-lead.md"
+    description: |
+      User-facing manager. Reads source files, confirms venue/length/framing,
+      dispatches drafting and adversarial review, then writes final draft
+      sections and the reviewer report.
+
+  - id: "section-drafter"
+    role: "worker"
+    file: "agents/section-drafter.md"
+    description: |
+      Drafts requested paper sections in academic prose. Every number must come
+      from the analysis report, every claim must be hedged to the evidence, and
+      citations must use keys from the related-work source.
+
+  - id: "reviewer-2"
+    role: "worker"
+    file: "agents/reviewer-2.md"
+    description: |
+      Adversarial reviewer. Cross-checks numbers and claims against source
+      files, finds unsupported claims and hidden limitations, and returns a
+      revise list plus objections to preempt.
+
+workflow:
+  entry_point: "writing-lead"
+  description: |
+    1. User provides an analysis report, optional related-work path, optional
+       hypothesis, target venue, and requested sections.
+    2. Lead reads sources and confirms venue/length/framing in one checkpoint.
+    3. Lead dispatches section-drafter to write requested sections.
+    4. Lead dispatches reviewer-2 with the source files and draft sections.
+    5. Lead applies required revisions, writes ./paper/<section>.md files and
+       ./paper/reviewer-2-report.md, and reports any source-data gaps.
+  checkpoints:
+    - "Before drafting, the lead confirms target venue, length, requested sections, and claim framing."
+
+inputs:
+  - name: "analysis_path"
+    type: "text"
+    required: true
+    description: "Path to the research-engineer analysis report."
+    example: "./experiments/contrastive-aux-loss/analysis.md"
+  - name: "related_work_path"
+    type: "text"
+    required: false
+    description: "Path to related-work draft or notes with BibTeX keys."
+    example: "./research-output/related-work-draft.md"
+  - name: "hypothesis"
+    type: "text"
+    required: false
+    description: "The original hypothesis, used to keep the paper's framing aligned with the experiment."
+  - name: "venue"
+    type: "text"
+    required: false
+    description: "Target venue or style constraint, such as NeurIPS short paper or CHI late-breaking work."
+    example: "NeurIPS workshop, 4 pages"
+  - name: "sections"
+    type: "text"
+    required: false
+    default: "all"
+    description: "Sections to draft. Defaults to abstract, intro, related work, methods, results, and limitations."
+
+outputs:
+  - name: "draft_sections"
+    type: "files"
+    format: "markdown"
+    description: "Requested draft sections saved under ./paper/<section>.md."
+  - name: "reviewer_report"
+    type: "file"
+    format: "markdown"
+    description: "Reviewer 2 objections, source cross-checks, and revision list saved to ./paper/reviewer-2-report.md."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/writing-lead.md"
+        dest: "writing-lead.md"
+      - source: "agents/section-drafter.md"
+        dest: "section-drafter.md"
+      - source: "agents/reviewer-2.md"
+        dest: "reviewer-2.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/paper-writer/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

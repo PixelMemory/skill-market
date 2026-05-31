@@ -1,0 +1,32 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一个面向分析师、产品经理、创始人和小企业主的单体数据分析智能体。它会加载
+  CSV、TSV 或 parquet 文件;审计数据的形状、类型、缺失情况、分布和离群值;
+  用基于 pandas 的分析回答用户的问题;生成 2 至 4 张诚实且带标注的图表;并
+  撰写一份分析结论报告,把数据能够说明的内容与无法回答的内容区分开来。
+workflow_description: |
+  1. 用户提供一个 data_path 和一个 question。
+  2. 智能体检查文件,用 pandas 加载它,并报告数据的形状、列、数据类型、缺失
+     情况、重复键以及明显的离群值。
+  3. 智能体选择回答问题所需的分析方法,除非数据设计确实支持,否则避免做出因果
+     性的论断。
+  4. 智能体生成 2 至 4 张带标注的图表,并撰写一份 markdown 格式的分析结论报告。
+  5. 智能体报告报告路径、图表路径以及主要的注意事项。
+agents:
+  data-analyst: |
+    加载一个表格数据集,执行 EDA(探索性数据分析)和数据质量检查,用基于
+    pandas 的分析回答用户的问题,生成 2 至 4 张诚实的图表,并撰写一份附带注意
+    事项的清晰分析结论报告。
+inputs:
+  data_path: |
+    指向某个 CSV、TSV 或 parquet 文件的路径。
+  question: |
+    需要回答的业务、产品或分析问题。
+  save_report: |
+    是否保存 markdown 报告和图表。默认为 true。
+outputs:
+  findings_report: |
+    当 save_report 为 true 时,保存在 ./analysis/<slug>/findings.md 下的
+    markdown 报告。
+  figures: |
+    保存在 ./analysis/<slug>/figures/ 下的两到四张 PNG 图表。

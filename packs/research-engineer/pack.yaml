@@ -1,0 +1,172 @@
+# Skill Pack Manifest — Research Engineer
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "research-engineer"
+name: "Research Engineer"
+version: "0.1.0"
+description: |
+  A three-agent team that turns an experimental protocol into runnable code,
+  executes it, and analyzes the results. The lead engineer plans the
+  implementation and — when a code agent like Codex is available — delegates
+  the heavy, iterative coding to it via the shell, reviewing every diff before
+  running. Falls back to writing and running code natively when no code agent
+  is present. Reproducibility is enforced: pinned seeds, logged configs,
+  structured output directories. This is the "engineering and execution" stage
+  of the research suite.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "research-engineer"
+category: "academic-research"
+audience:
+  - "researchers"
+  - "grad-students"
+  - "ml-practitioners"
+tags:
+  - "experiments"
+  - "research"
+  - "code-generation"
+  - "codex"
+  - "multi-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Tested on Claude Code with shell + code execution enabled. OPTIONAL but
+        recommended: the OpenAI Codex CLI (`codex`) installed and authenticated.
+        When `codex` is on PATH, the implementation engineer delegates heavy,
+        iterative coding to it (`codex exec`) and reviews the diffs. Without
+        Codex, the pack writes and runs code natively — slower on large
+        implementations but fully functional. Long-running experiments need a
+        machine the user is willing to keep awake.
+    - id: "gpt"
+      tested: false
+      status: "unsupported"
+      notes: |
+        Custom GPT is not supported for this pack because the core job requires
+        local shell execution, experiment runs, artifacts, and optional Codex CLI
+        delegation.
+
+  required_tools:
+    - id: "shell"
+      reason: "Run experiment code, manage the environment, and invoke the Codex CLI when available."
+    - id: "code_execution"
+      reason: "Execute experiment scripts and capture stdout/stderr/exit codes."
+    - id: "read_file"
+      reason: "Read the experimental protocol and any existing code or data."
+    - id: "write_file"
+      reason: "Write experiment scripts, configs, and the analysis report."
+    - id: "edit_file"
+      reason: "Iterate on experiment code during debugging."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "research-engineer"
+    role: "manager"
+    file: "agents/research-engineer.md"
+    description: |
+      Lead engineer and user-facing agent. Reads the experimental protocol,
+      plans the implementation, decides what to build natively vs. delegate to
+      Codex, dispatches the implementation engineer and then the results
+      analyst, and reports back with code + results + analysis. Enforces
+      reproducibility and warns before any long or costly run.
+
+  - id: "implementation-engineer"
+    role: "worker"
+    file: "agents/implementation-engineer.md"
+    description: |
+      Writes the experiment code. When the Codex CLI is available, delegates
+      substantial or iterative implementation to it via `codex exec`, then
+      reviews and verifies every change before accepting it. Falls back to
+      writing code directly when Codex is absent. Never accepts code it hasn't
+      read.
+
+  - id: "results-analyst"
+    role: "worker"
+    file: "agents/results-analyst.md"
+    description: |
+      Runs once the experiments have produced outputs. Computes the statistics
+      the protocol calls for, checks significance honestly, generates figures,
+      and writes a results report that distinguishes what the data supports
+      from what it doesn't.
+
+workflow:
+  entry_point: "research-engineer"
+  description: |
+    1. User points the lead engineer at an experimental protocol (markdown,
+       typically produced by the experiment-designer pack) plus a compute budget.
+    2. Lead confirms the environment (language, deps, hardware, whether Codex is
+       available) and the reproducibility requirements in one round, then commits.
+    3. Lead breaks the protocol into implementation units and decides per-unit
+       whether to build natively or delegate to Codex.
+    4. Lead dispatches the implementation-engineer to produce the code. The
+       engineer delegates heavy units to Codex (`codex exec`) when available,
+       reviewing every diff; otherwise writes them directly.
+    5. Lead reviews the assembled code against the protocol, then runs a SMALL
+       smoke run first (1 epoch / tiny subset) to catch errors cheaply.
+    6. Checkpoint: lead reports the smoke result + estimated full-run cost/time
+       and asks the user to approve the full run.
+    7. On approval, lead launches the full run, captures outputs to a structured
+       results directory, then dispatches the results-analyst.
+    8. Lead reports: code location, run artifacts, and the analysis report.
+  checkpoints:
+    - "After the smoke run, the lead reports estimated full-run cost/time and confirms before launching the full experiment."
+
+inputs:
+  - name: "protocol_path"
+    type: "text"
+    required: true
+    description: "Path to the experimental protocol (markdown). Typically the output of the experiment-designer pack. Should specify datasets, baselines, metrics, and ablations."
+    example: "./experiments/protocol-contrastive-pretraining.md"
+  - name: "compute_budget"
+    type: "choice"
+    required: false
+    default: "single-gpu"
+    description: "Hardware the experiment may use. Shapes implementation choices (batch sizes, dataset subsampling, whether to checkpoint)."
+    choices: ["laptop-cpu", "single-gpu", "multi-gpu", "cluster"]
+  - name: "use_codex"
+    type: "choice"
+    required: false
+    default: "auto"
+    description: "Controls delegation to the Codex CLI. 'auto' = use it for heavy units if installed. 'always' = prefer it for all coding. 'never' = write all code natively even if Codex is present."
+    choices: ["auto", "always", "never"]
+  - name: "language"
+    type: "text"
+    required: false
+    default: "python"
+    description: "Primary implementation language. Defaults to Python (PyTorch-style ML assumed unless the protocol says otherwise)."
+
+outputs:
+  - name: "experiment_code"
+    type: "files"
+    format: "source"
+    description: "Runnable experiment code, written to ./experiments/<slug>/. Includes a README with the exact run command and pinned dependencies."
+  - name: "run_artifacts"
+    type: "files"
+    description: "Raw outputs from runs: logs, metrics (CSV/JSON), checkpoints, and the config used. Saved to ./experiments/<slug>/runs/<timestamp>/."
+  - name: "analysis_report"
+    type: "file"
+    format: "markdown"
+    description: "The results analyst's report: tables, significance tests, figures, and an honest read of what the results support. Saved to ./experiments/<slug>/analysis.md."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/research-engineer.md"
+        dest: "research-engineer.md"
+      - source: "agents/implementation-engineer.md"
+        dest: "implementation-engineer.md"
+      - source: "agents/results-analyst.md"
+        dest: "results-analyst.md"

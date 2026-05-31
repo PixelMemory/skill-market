@@ -1,0 +1,170 @@
+# Skill Pack Manifest — Meeting Notes Processor
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "meeting-notes-processor"
+name: "Meeting Notes Processor"
+version: "0.1.0"
+description: |
+  A three-agent team that turns a raw meeting transcript into a polished Notion
+  page with summary, decisions, and tracked action items, then optionally
+  announces it in Slack. Designed for the recurring office workflow of
+  "meeting ends → someone has to write it up." Replaces that someone.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "meeting-assistant"
+category: "office-automation"
+audience:
+  - "product-managers"
+  - "engineering-managers"
+  - "executive-assistants"
+  - "small-business-owners"
+tags:
+  - "meetings"
+  - "notion"
+  - "slack"
+  - "office-automation"
+  - "multi-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Tested on Claude Code. Requires the Notion MCP server to be configured
+        in your project's .mcp.json. Without it, the pack will produce a local
+        markdown backup but cannot publish to Notion.
+
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Custom GPT manual-paste variant. Produces Notion-ready notes and
+        Slack-ready announcement copy from pasted or uploaded transcripts. It
+        cannot publish to Notion or Slack unless the user configures separate
+        Custom Actions.
+
+  required_tools:
+    - id: "read_file"
+      reason: "Read the raw meeting transcript file from disk."
+    - id: "write_file"
+      reason: "Save a local markdown backup of the processed notes."
+
+  required_mcp_servers:
+    - name: "notion"
+      package: "@notionhq/notion-mcp-server"
+      reason: "REQUIRED. The pack publishes processed notes as a new Notion page under a parent you specify. Without this MCP the pack cannot complete its primary output."
+
+    - name: "slack"
+      package: "@modelcontextprotocol/server-slack"
+      reason: "OPTIONAL. If configured, the manager can post a short announcement to a Slack channel with the Notion link. Skipped silently if not configured."
+
+agents:
+  - id: "notes-coordinator"
+    role: "manager"
+    file: "agents/notes-coordinator.md"
+    description: |
+      User-facing manager. Takes a transcript path and meeting metadata,
+      delegates summary and action extraction to workers, composes the final
+      Notion page, publishes via the Notion MCP, and optionally posts to Slack.
+
+  - id: "summary-writer"
+    role: "worker"
+    file: "agents/summary-writer.md"
+    description: |
+      Reads the transcript and produces three things: a 3-5 sentence executive
+      summary, a list of decisions reached, and a list of open questions left
+      unresolved. Does not extract action items — that's the other worker.
+
+  - id: "action-extractor"
+    role: "worker"
+    file: "agents/action-extractor.md"
+    description: |
+      Reads the transcript and extracts every action item with an assignee
+      (named) and a due date (explicit or inferred). Returns them as a
+      structured list ready for Notion checkboxes or a task tracker.
+
+workflow:
+  entry_point: "notes-coordinator"
+  description: |
+    1. User invokes the manager with a transcript path and optional metadata
+       (meeting title, attendees, target Notion parent page).
+    2. Manager confirms required parameters in one round (notion parent page,
+       transcript readability); commits to defaults for the rest.
+    3. Manager dispatches summary-writer and action-extractor in parallel —
+       both read the same transcript, no coordination needed between them.
+    4. Manager composes the final document combining summary + decisions +
+       open questions + action items, formatted for Notion blocks.
+    5. Manager publishes a new page via the Notion MCP under the specified
+       parent, and writes a local markdown backup to ./meeting-notes/<date>-<slug>.md.
+    6. If a Slack channel is specified AND the Slack MCP is configured, the
+       manager posts a short announcement linking to the new Notion page.
+    7. Manager reports back with the Notion URL and the local backup path.
+  checkpoints:
+    - "Before publishing to Notion, the manager confirms the meeting title and target parent page if either was inferred rather than explicit."
+
+inputs:
+  - name: "transcript_path"
+    type: "text"
+    required: true
+    description: "Path to the meeting transcript file (markdown, plain text, or a Zoom/Otter/Fireflies-style transcript)."
+    example: "./transcripts/2026-05-15-product-review.txt"
+  - name: "meeting_title"
+    type: "text"
+    required: false
+    description: "Title for the resulting Notion page. If omitted, the manager will infer one from the transcript."
+    example: "Product Review — Q2 Planning"
+  - name: "attendees"
+    type: "text"
+    required: false
+    description: "Comma-separated attendee names. If omitted, the workers infer attendees from speaker labels in the transcript."
+    example: "Sarah, Marcus, Priya, Diego"
+  - name: "notion_parent_page_id"
+    type: "text"
+    required: true
+    description: "Notion page ID (or page URL) under which the new meeting-notes page will be created. The Notion MCP needs write access to this page."
+    example: "https://www.notion.so/myworkspace/Meeting-Notes-abc123"
+  - name: "post_to_slack_channel"
+    type: "text"
+    required: false
+    description: "Optional Slack channel name (e.g., '#product') for the post-meeting announcement. Skipped if the Slack MCP isn't configured."
+    example: "#product"
+
+outputs:
+  - name: "notion_page_url"
+    type: "text"
+    description: "URL of the newly-created Notion page containing the processed notes."
+  - name: "local_backup"
+    type: "file"
+    format: "markdown"
+    description: "Local markdown backup of the same content, saved to ./meeting-notes/<date>-<slug>.md."
+  - name: "slack_message"
+    type: "text"
+    description: "If Slack posting was performed, the message that was sent (for the record)."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/notes-coordinator.md"
+        dest: "notes-coordinator.md"
+      - source: "agents/summary-writer.md"
+        dest: "summary-writer.md"
+      - source: "agents/action-extractor.md"
+        dest: "action-extractor.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/meeting-notes-processor/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

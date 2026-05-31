@@ -1,0 +1,185 @@
+# Skill Pack Manifest — Video Editor
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "video-editor"
+name: "Video Editor"
+version: "0.1.0"
+description: |
+  A three-agent team that edits EXISTING footage from a transcript or script —
+  no generation. The lead confirms the environment, builds a reviewable Edit
+  Decision List (the source of truth) before rendering, smoke-renders a short
+  slice, and checkpoints render time before the full render. The transcript
+  editor transcribes the video and decides the cuts from the text (remove
+  filler/silence/false-starts/off-script spans, or select the takes that match a
+  target script) and writes captions. The render engineer executes the EDL with
+  ffmpeg/MoviePy — cut, concat, burn captions, intro/outro/B-roll, audio-normalize
+  — delegating fiddly code to the Codex CLI when available and reviewing every
+  diff. The render is a reproducible function of the EDL + source; nothing is
+  fabricated, and gaps the script couldn't cover are flagged, not faked.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "video-editor"
+category: "creative"
+audience:
+  - "content-creators"
+  - "marketers"
+  - "educators"
+tags:
+  - "video"
+  - "ffmpeg"
+  - "captions"
+  - "transcript"
+  - "codex"
+  - "multi-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: false
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Edits EXISTING footage from a transcript/script (cut, caption, assemble,
+        render). Requires ffmpeg + a transcription path (whisper locally or an
+        API). A real render is gated on your media + tools, so it isn't exercised
+        in-house — hence tested: false. Codex CLI optional: the render engineer
+        delegates fiddly ffmpeg code via `codex exec` and reviews diffs; native
+        fallback. Not for generating net-new video.
+    - id: "gpt"
+      tested: false
+      status: "unsupported"
+      notes: |
+        Custom GPT is not supported because the core workflow requires ffmpeg or
+        MoviePy, transcription, local media files, smoke renders, and reproducible
+        render artifacts.
+
+  required_tools:
+    - id: "shell"
+      reason: "Run ffmpeg / transcription / MoviePy and invoke the Codex CLI when available."
+    - id: "code_execution"
+      reason: "Execute transcription and render scripts and capture exit codes."
+    - id: "read_file"
+      reason: "Read the source video metadata, transcript, EDL, and assets."
+    - id: "write_file"
+      reason: "Write the EDL, caption files, render scripts, and config."
+    - id: "edit_file"
+      reason: "Iterate on the EDL and render code during editing."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "video-lead"
+    role: "manager"
+    file: "agents/video-lead.md"
+    description: |
+      Lead editor and user-facing agent. Confirms the environment, scaffolds the
+      project, dispatches the transcript editor, reviews the Edit Decision List
+      and surfaces it (and any gaps) for human override BEFORE rendering,
+      smoke-renders a short slice, checkpoints full render time, dispatches the
+      render engineer, and QCs the result. Never mutates the source; never
+      fabricates footage.
+
+  - id: "transcript-editor"
+    role: "worker"
+    file: "agents/transcript-editor.md"
+    description: |
+      Transcribes the footage (timestamped) and produces a deterministic Edit
+      Decision List from the text — cutting filler/silence/false-starts/off-script
+      spans, or selecting the takes that match a target script — plus a caption
+      file. Reasons over the transcript, flags uncovered script lines, never
+      invents words.
+
+  - id: "render-engineer"
+    role: "worker"
+    file: "agents/render-engineer.md"
+    description: |
+      Executes the EDL with ffmpeg/MoviePy — cut, concat, burn/mux captions,
+      intro/outro/B-roll, audio-normalize — and renders to the output path.
+      Delegates fiddly code to the Codex CLI when available and reviews every
+      diff; native fallback. The render reproduces from the EDL + source.
+
+workflow:
+  entry_point: "video-lead"
+  description: |
+    1. User points the lead at a video file plus a script or editing intent.
+    2. Lead confirms the environment (ffmpeg, transcription path, fonts/assets,
+       target length) in one round, then scaffolds a project dir (source pinned
+       by checksum, never mutated).
+    3. Lead dispatches the transcript-editor: transcribe → deterministic Edit
+       Decision List (kept/cut spans with reasons) → caption file.
+    4. Lead reviews the EDL against the brief and surfaces it (plus any
+       uncovered script lines) for the user to inspect/override — the EDL is
+       cheap to edit, the render is not.
+    5. Lead smoke-renders a short slice to catch codec/caption/filter errors.
+    6. Checkpoint: lead estimates full render time/cost and confirms before the
+       full render (scaled — trivial short renders just proceed).
+    7. On approval, the render-engineer executes the EDL (delegating fiddly code
+       to Codex when available, reviewing diffs) to renders/<timestamp>/.
+    8. Lead QCs duration/captions/audio against the brief and reports the EDL,
+       captions, render, and change log.
+  checkpoints:
+    - "The EDL is surfaced for human review/override before any full render."
+    - "After the smoke render, the lead estimates full render time/cost and confirms before rendering."
+
+inputs:
+  - name: "video_path"
+    type: "text"
+    required: true
+    description: "Path to the source video file to edit. Never modified in place."
+    example: "./raw/interview-take.mp4"
+  - name: "script_or_intent"
+    type: "text"
+    required: true
+    description: "A target script to match, OR an editing instruction (e.g., 'remove filler and silences, add captions, cut to ~60s')."
+    example: "Remove filler and long pauses, add burned-in captions, tighten to 60 seconds."
+  - name: "edit_mode"
+    type: "choice"
+    required: false
+    description: "How to drive the cut. 'transcript-cut' = clean an existing recording; 'script-match' = select the takes that match a target script. Inferred from the input if omitted."
+    choices: ["transcript-cut", "script-match"]
+  - name: "captions"
+    type: "text"
+    required: false
+    description: "Whether/how to add captions (e.g., 'burned-in, bottom, 2 lines' or 'soft SRT only'). Default: burned-in if the intent mentions captions."
+  - name: "compute_budget"
+    type: "choice"
+    required: false
+    default: "single-gpu"
+    description: "Mainly affects transcription (GPU speeds up whisper); rendering is CPU-bound. Shapes the render-time estimate."
+    choices: ["laptop-cpu", "single-gpu", "cloud"]
+  - name: "use_codex"
+    type: "choice"
+    required: false
+    default: "auto"
+    description: "Delegation to the Codex CLI for render code. 'auto' = use it for fiddly units if installed; 'always' = prefer it; 'never' = native ffmpeg/MoviePy."
+    choices: ["auto", "always", "never"]
+
+outputs:
+  - name: "edit_decision_list"
+    type: "file"
+    format: "json"
+    description: "The reviewable, deterministic cut list (kept/cut spans with reasons). The source of truth for the render. Saved to ./video/<slug>/edl/."
+  - name: "captions"
+    type: "file"
+    description: "SRT/VTT caption file timed to the output, written to ./video/<slug>/captions/."
+  - name: "rendered_video"
+    type: "file"
+    description: "The edited video, rendered from the EDL, saved to ./video/<slug>/renders/<timestamp>/. Plus a change log of what was cut and any uncovered script lines."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/video-lead.md"
+        dest: "video-lead.md"
+      - source: "agents/transcript-editor.md"
+        dest: "transcript-editor.md"
+      - source: "agents/render-engineer.md"
+        dest: "render-engineer.md"

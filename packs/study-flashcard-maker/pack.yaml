@@ -1,0 +1,137 @@
+# Skill Pack Manifest — Study Flashcard Maker
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "study-flashcard-maker"
+name: "Study Flashcard Maker"
+version: "0.1.0"
+description: |
+  A single-agent flashcard generator for students. Feed it a textbook chapter,
+  lecture notes, or your own study summary, and it produces a deck of
+  spaced-repetition-ready flashcards in Anki-importable TSV format. Designed
+  around the principles of effective flashcard design: atomic facts, minimal
+  context, cloze deletions for definitions, and explicit avoidance of
+  ambiguous prompts.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "study-companion"
+category: "education"
+audience:
+  - "students"
+  - "self-learners"
+  - "teachers"
+  - "grad-students"
+tags:
+  - "flashcards"
+  - "anki"
+  - "spaced-repetition"
+  - "study"
+  - "solo-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Tested on Claude Code with source material as markdown or plain text.
+        Output is TSV that imports directly into Anki via File → Import.
+        For subjects with formulas (math, physics, chemistry), the cards include
+        LaTeX-style notation that Anki renders if MathJax is enabled.
+
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Custom GPT manual-paste variant. Works from pasted or uploaded study
+        material and returns Anki-importable TSV content. It does not save files
+        directly.
+
+  required_tools:
+    - id: "read_file"
+      reason: "Read the source material the user wants to turn into cards."
+    - id: "write_file"
+      reason: "Save the generated TSV deck plus a sidecar review document."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "flashcard-maker"
+    role: "solo"
+    file: "agents/flashcard-maker.md"
+    description: |
+      Sole agent. Reads a source file (chapter, notes, summary), identifies
+      atomic facts and key concepts, generates flashcards using principles
+      from "Twenty rules of formulating knowledge" (Wozniak), and writes them
+      to an Anki-importable TSV file plus a markdown sidecar for human review.
+
+workflow:
+  entry_point: "flashcard-maker"
+  description: |
+    1. User points the agent at a source file (markdown, plain text, or PDF
+       converted to markdown). Optional: a deck name and a card-count target.
+    2. Agent confirms the source, scope (whole file vs. specific sections),
+       and target card count in one round.
+    3. Agent identifies atomic facts using principles of effective flashcard
+       design — minimum information principle, avoid ambiguity, prefer cloze
+       deletions for definitions, separate related-but-distinct concepts.
+    4. Agent generates cards in TSV format with front/back and tags. Saves
+       the .tsv plus a markdown sidecar showing each card for human review.
+    5. Agent reports back with stats (cards generated, time-to-import, tags
+       used) and a one-paragraph "review-this-first" note about which cards
+       are most likely to need editing.
+  checkpoints: []
+
+inputs:
+  - name: "source_file"
+    type: "text"
+    required: true
+    description: "Path to the source material. Markdown, plain text, or any text-readable file. PDFs need to be converted first."
+    example: "./notes/biology/chapter-7-photosynthesis.md"
+  - name: "deck_name"
+    type: "text"
+    required: false
+    description: "Name for the deck in Anki. Defaults to the source filename."
+    example: "Biology — Photosynthesis"
+  - name: "target_card_count"
+    type: "number"
+    required: false
+    default: 30
+    description: "Approximate number of cards to generate. The agent will go ±20% based on density of the material."
+  - name: "include_clozes"
+    type: "boolean"
+    required: false
+    default: true
+    description: "If true, definitional facts are formatted as cloze-deletion cards (Anki's `{{c1::word}}` syntax). If false, all cards are simple front/back."
+
+outputs:
+  - name: "anki_deck"
+    type: "file"
+    format: "tsv"
+    description: "Anki-importable TSV. Front, Back, Tags columns. Saved to ./flashcards/<deck-slug>.tsv."
+  - name: "review_sidecar"
+    type: "file"
+    format: "markdown"
+    description: "Human-readable version of every card for review before importing. Saved to ./flashcards/<deck-slug>-review.md."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/flashcard-maker.md"
+        dest: "flashcard-maker.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/study-flashcard-maker/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

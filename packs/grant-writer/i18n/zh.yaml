@@ -1,0 +1,36 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一个由三个智能体组成的资助申请写作团队,面向研究人员、创业者和非营利机构
+  工作人员。它会阅读项目描述和资助方的征集公告,获取已发布的评审标准,起草
+  核心叙述章节,将初稿与这些标准逐一对应,并以红队方式审视契合度和证据缺口。
+  它绝不会凭空编造初步成果、引用文献、合作关系、预算或影响力指标。
+workflow_description: |
+  1. 用户提供 project_description、funder_or_call 以及可选的 length_limit。
+  2. 管理者阅读项目材料,获取/搜索资助方的征集公告和评审标准,
+     并在一个检查点中确认各项约束条件。
+  3. 管理者派遣 narrative-drafter,提供项目事实、评审标准和篇幅要求。
+  4. 管理者派遣 reviewer,将初稿与评审标准对应,并以红队方式审视契合度。
+  5. 管理者写出 ./grant/grant-draft.md 和 ./grant/criteria-alignment.md,
+     并为需要用户提供的证据缺口标注 TODO。
+agents:
+  grant-lead: |
+    面向用户的管理者。阅读项目描述,获取或搜索资助方的评审标准,确认各项约束
+    条件,协调起草与审查,并写出最终的资助申请初稿和契合度报告。
+  narrative-drafter: |
+    起草核心叙述章节,包括重要性、研究方法、创新性、更广泛的影响、团队/能力
+    以及评估方案,仅使用用户提供的事实,并为缺失的证据留下 TODO 标注。
+  reviewer: |
+    对照资助方明确列出的评审标准、申请资格和契合度检查初稿。标记无依据的论断、
+    缺失的附件/数据、契合度薄弱之处,以及用户必须补充真实证据的地方。
+inputs:
+  project_description: |
+    项目描述、笔记,或指向本地项目简介的路径。
+  funder_or_call: |
+    资助方名称、征集公告标题,或指向征集提案(call for proposals)的 URL。
+  length_limit: |
+    叙述部分的篇幅或格式约束。
+outputs:
+  grant_draft: |
+    分章节的资助申请叙述,保存至 ./grant/grant-draft.md。
+  criteria_alignment: |
+    标准对应、契合度评估以及用户提供证据的缺口,保存至 ./grant/criteria-alignment.md。

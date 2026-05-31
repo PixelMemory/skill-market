@@ -1,0 +1,146 @@
+# Skill Pack Manifest — Grant Writer
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "grant-writer"
+name: "Grant Writer"
+version: "0.1.0"
+description: |
+  A three-agent grant-writing team for researchers, founders, and nonprofit
+  staff. It reads a project description and funder call, fetches the published
+  review criteria, drafts core narrative sections, maps the draft to those
+  criteria, and red-teams fit and evidence gaps. It never invents preliminary
+  results, citations, partnerships, budgets, or impact metrics.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "grant-writer"
+category: "writing"
+audience:
+  - "researchers"
+  - "founders"
+  - "nonprofit-staff"
+tags:
+  - "grants"
+  - "fundraising"
+  - "nonprofits"
+  - "research"
+  - "multi-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Tested as a Claude Code subagent pack. Web tools are required to fetch
+        the funder's published call and criteria when a URL or call name is given.
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Manual-paste Custom GPT variant. Works from pasted project facts and
+        funder criteria; browsing can inspect the official call, but pasted
+        criteria are enough.
+
+  required_tools:
+    - id: "web_search"
+      reason: "Find the funder's published call, eligibility rules, and review criteria."
+    - id: "web_fetch"
+      reason: "Read funder/call pages and criteria documents."
+    - id: "read_file"
+      reason: "Read project descriptions, prior drafts, budgets, or notes provided by the user."
+    - id: "write_file"
+      reason: "Write the grant draft and criteria-alignment report."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "grant-lead"
+    role: "manager"
+    file: "agents/grant-lead.md"
+    description: |
+      User-facing manager. Reads the project description, fetches or searches
+      for funder criteria, confirms constraints, coordinates drafting and
+      review, and writes the final grant draft and alignment report.
+
+  - id: "narrative-drafter"
+    role: "worker"
+    file: "agents/narrative-drafter.md"
+    description: |
+      Drafts core narrative sections including significance, approach,
+      innovation, broader impacts, team/capacity, and evaluation, using only
+      user-provided facts and leaving TODOs for missing evidence.
+
+  - id: "reviewer"
+    role: "worker"
+    file: "agents/reviewer.md"
+    description: |
+      Checks the draft against the funder's stated review criteria, eligibility,
+      and fit. Flags unsupported claims, missing attachments/data, weak alignment,
+      and places where the user must supply real evidence.
+
+workflow:
+  entry_point: "grant-lead"
+  description: |
+    1. User provides project_description, funder_or_call, and optional length_limit.
+    2. Lead reads project material, fetches/searches the funder call and criteria,
+       and confirms constraints in one checkpoint.
+    3. Lead dispatches narrative-drafter with project facts, criteria, and length.
+    4. Lead dispatches reviewer to map the draft to criteria and red-team fit.
+    5. Lead writes ./grant/grant-draft.md and ./grant/criteria-alignment.md, with
+       TODOs for user-supplied evidence gaps.
+  checkpoints:
+    - "After reading the call, the lead confirms funder fit, length limit, and missing source materials before drafting."
+
+inputs:
+  - name: "project_description"
+    type: "text"
+    required: true
+    description: "Project description, notes, or path to a local project brief."
+    example: "./grant/project-brief.md"
+  - name: "funder_or_call"
+    type: "text"
+    required: true
+    description: "Funder name, call title, or URL to the call for proposals."
+    example: "NSF Smart and Connected Communities"
+  - name: "length_limit"
+    type: "text"
+    required: false
+    description: "Length or formatting constraint for the narrative."
+    example: "2 pages, about 1200 words"
+
+outputs:
+  - name: "grant_draft"
+    type: "file"
+    format: "markdown"
+    description: "Sectioned grant narrative saved to ./grant/grant-draft.md."
+  - name: "criteria_alignment"
+    type: "file"
+    format: "markdown"
+    description: "Criteria mapping, fit assessment, and user-supplied evidence gaps saved to ./grant/criteria-alignment.md."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/grant-lead.md"
+        dest: "grant-lead.md"
+      - source: "agents/narrative-drafter.md"
+        dest: "narrative-drafter.md"
+      - source: "agents/reviewer.md"
+        dest: "grant-reviewer.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/grant-writer/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"

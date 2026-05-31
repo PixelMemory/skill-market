@@ -1,0 +1,55 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一个由三个智能体组成的团队,负责把实验方案转化为可运行的代码、执行它,
+  并分析结果。主导工程师规划实现,并在有像 Codex 这样的代码智能体可用时,
+  通过 shell 把繁重、需反复迭代的编码工作委派给它,在运行前审查每一处改动。
+  当没有代码智能体时,则回退到原生地编写并运行代码。可复现性是强制要求的:
+  锁定随机种子、记录配置、采用结构化的输出目录。这是研究套件中的“工程与执行”阶段。
+workflow_description: |
+  1. 用户把主导工程师指向一份实验方案(markdown 格式,通常由 experiment-designer
+     包生成),并给出一个算力预算(compute budget)。
+  2. 主导工程师在一轮交互中确认环境(语言、依赖、硬件、Codex 是否可用)以及可复现性
+     要求,然后确定方案。
+  3. 主导工程师把方案拆解为若干实现工作单元,并逐个决定是原生构建还是委派给 Codex。
+  4. 主导工程师派出 implementation-engineer 来产出代码。该工程师在 Codex 可用时把
+     繁重的工作单元委派给它(`codex exec`),并审查每一处改动;否则直接自己编写。
+  5. 主导工程师对照方案审查组装好的代码,然后先做一次小规模的冒烟运行(smoke run)
+     (1 个 epoch / 极小的子集),以低成本地捕获错误。
+  6. 关卡(Checkpoint):主导工程师报告冒烟运行的结果,以及完整运行的预估成本/时间,
+     并请用户批准完整运行。
+  7. 一经批准,主导工程师启动完整运行,把输出捕获到一个结构化的结果目录,然后派出
+     results-analyst。
+  8. 主导工程师报告:代码位置、运行产物,以及分析报告。
+agents:
+  research-engineer: |
+    主导工程师,也是面向用户的智能体。读取实验方案,规划实现,决定哪些原生构建、
+    哪些委派给 Codex,先后调度实现工程师和结果分析师,并带着代码 + 结果 + 分析回来汇报。
+    它强制保证可复现性,并在任何长时间或高成本的运行之前发出警告。
+  implementation-engineer: |
+    编写实验代码。当 Codex CLI 可用时,通过 `codex exec` 把规模较大或需反复迭代的实现
+    委派给它,然后在接受之前审查并验证每一处改动。Codex 不可用时则回退到直接编写代码。
+    绝不接受自己没有读过的代码。
+  results-analyst: |
+    在实验产出结果之后运行。计算方案所要求的统计量,诚实地检查显著性,生成图表,并撰写
+    一份能区分“数据支持什么”与“数据不支持什么”的结果报告。
+inputs:
+  protocol_path: |
+    实验方案(markdown)的路径。通常是 experiment-designer 包的输出。应当指明数据集、
+    基线(baselines)、指标和消融(ablations)。
+  compute_budget: |
+    实验可以使用的硬件。它会影响实现上的取舍(批大小 batch size、数据集子采样、是否做检查点)。
+  use_codex: |
+    控制向 Codex CLI 的委派。'auto' = 若已安装,则在繁重工作单元上使用它。
+    'always' = 在所有编码上都优先使用它。'never' = 即使存在 Codex,也全部原生编写代码。
+  language: |
+    主要实现语言。默认为 Python(除非方案另有说明,否则假定为 PyTorch 风格的 ML)。
+outputs:
+  experiment_code: |
+    可运行的实验代码,写入 ./experiments/<slug>/。其中包含一个 README,给出确切的运行命令
+    以及锁定版本的依赖。
+  run_artifacts: |
+    各次运行的原始输出:日志、指标(CSV/JSON)、检查点,以及所用的配置。
+    保存到 ./experiments/<slug>/runs/<timestamp>/。
+  analysis_report: |
+    结果分析师的报告:表格、显著性检验、图表,以及对结果支持什么的诚实解读。
+    保存到 ./experiments/<slug>/analysis.md。

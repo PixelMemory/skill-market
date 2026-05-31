@@ -1,0 +1,52 @@
+# Machine-assisted zh-CN translations. English pack.yaml is authoritative.
+description: |
+  一个由三个智能体组成的团队,为机器学习研究完成教授级别的文献综述——不只是
+  简单的摘要,而是真正的研究空白分析。synthesis-manager 界定问题范围,把论文发现
+  工作分派给 paper-finder(它会追溯引用脉络,以区分奠基性工作与衍生工作),把
+  深度阅读分派给 paper-analyst(它评估方法学上的严谨性与对结论有效性的威胁,而
+  不只是看结果)。你会得到一份带注释的论文清单、关注研究严谨性的逐篇论文摘要、
+  一份点明各学派观点、揭示矛盾之处并陈述待解决空白的相关工作初稿,以及一份
+  BibTeX 参考文献。这是研究套件中的文献阶段(随后依次是构思 → 实验设计 → 工程实现
+  → 撰写)。
+workflow_description: |
+  1. 用户与 synthesis-manager 开启一段对话,并提供一个研究主题。
+  2. 管理者澄清范围(时间范围、论文数量、子问题)——只进行一轮提问,随后即敲定。
+  3. 管理者用细化后的查询条件分派给 paper-finder。收到一份排序后的清单。
+  4. 管理者把清单呈现给用户并请其确认(检查点 #1)。
+  5. 对于每一篇确认的论文,管理者分派给 paper-analyst。Analyst 返回一份结构化摘要。
+     随着论文逐篇完成,管理者会向用户实时反馈进度。
+  6. 管理者撰写一份相关工作章节初稿,综合各篇分析(检查点 #2——在撰写前确认范围)。
+  7. 管理者保存所有输出(论文清单、摘要、初稿、BibTeX),并向用户报告文件位置。
+agents:
+  synthesis-manager: |
+    面向用户的智能体。接收一个研究主题,规划文献综述,把任务分派给 paper-finder
+    和 paper-analyst,在关键时刻与用户设置检查点,并组装最终输出。
+  paper-finder: |
+    在 arXiv 和 Semantic Scholar 中检索与某主题相关的论文。返回一份经过排序与
+    注释的清单,包含标题、作者、摘要和链接——它给出的不是单篇论文,而是一组
+    经过精选、可供深度阅读的论文。
+  paper-analyst: |
+    深度阅读单篇论文的 PDF。提取问题陈述、方法、实验设置、结果与局限。返回一份
+    适用于文献综述的结构化单页摘要。
+inputs:
+  research_topic: |
+    要调研的研究问题或主题。请尽量具体——“transformer attention mechanisms for
+    long-context”(面向长上下文的 transformer 注意力机制)胜过“NLP”。
+  num_papers: |
+    要深度阅读多少篇论文。默认为 10。finder 通常会返回约 30 篇,由用户从中挑选。
+  time_range: |
+    论文应有多新。自由文本格式(例如 "last 2 years"、"since 2020"、"all time")。
+  include_preprints: |
+    是否在同行评审论文之外一并纳入 arXiv 预印本。
+outputs:
+  paper_list: |
+    由 paper-finder 找到的相关论文,经过注释与排序的清单。保存至
+    ./research-output/paper-list.md。
+  paper_summaries: |
+    每篇深度阅读的论文对应一份结构化摘要。保存至
+    ./research-output/summaries/<paper-id>.md。
+  related_work_draft: |
+    一份综合各篇摘要的相关工作章节初稿。它是为供编辑而设计的,而非可原样照搬。
+    保存至 ./research-output/related-work-draft.md。
+  bibliography: |
+    包含所有参考文献的 BibTeX 文件。保存至 ./research-output/references.bib。

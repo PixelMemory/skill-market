@@ -1,0 +1,160 @@
+# Skill Pack Manifest — Cold Email Research Team
+# Schema: ../../spec/manifest.schema.json
+
+schema_version: "1.0"
+id: "cold-email-research-team"
+name: "Cold Email Research Team"
+version: "0.1.0"
+description: |
+  A three-agent team for founders and sellers writing personalized cold outreach.
+  The orchestrator asks you for a prospect and your value proposition, dispatches
+  a researcher to dig up real, recent, specific details about the prospect's
+  company, then hands off to a writer that drafts a 5-sentence email in your
+  voice. You get back a researched, sender-specific draft you can send in one
+  edit — not a template.
+
+author:
+  name: "Skill Market Reference"
+  handle: "skill-market"
+  url: "https://github.com/skill-market"
+
+role: "cold-outreach-writer"
+category: "sales-and-marketing"
+audience:
+  - "founders"
+  - "salespeople"
+  - "small-business-owners"
+tags:
+  - "outreach"
+  - "sales"
+  - "cold-email"
+  - "research"
+  - "multi-agent"
+
+compatibility:
+  platforms:
+    - id: "claude-code"
+      tested: true
+      status: "supported"
+      recommended_model: "claude-sonnet-4-5"
+      minimum_model: "claude-sonnet-4"
+      notes: |
+        Tested on Claude Code. Web search and web fetch must be enabled. Quality
+        improves materially when the user provides a 1-paragraph "voice + value
+        prop" file at .skill-market/sender-profile.md — the writer agent reads
+        it before drafting.
+
+    - id: "gpt"
+      tested: false
+      status: "supported"
+      notes: |
+        Custom GPT manual-paste variant. Collapses the researcher and drafter
+        workflow into one GPT conversation. Web Browse is strongly recommended
+        for prospect research; without browsing, the user must paste source
+        material.
+
+  required_tools:
+    - id: "web_search"
+      reason: "Search the web for recent news, hires, product launches, and content related to the prospect's company."
+    - id: "web_fetch"
+      reason: "Fetch and read prospect pages — company About, blog posts, LinkedIn profile, recent press."
+    - id: "read_file"
+      reason: "Read the user's sender-profile.md (voice, value prop, prior outreach to avoid repeating) when present."
+    - id: "write_file"
+      reason: "Save the draft email plus a research notes file the user can edit."
+
+  required_mcp_servers: []
+
+agents:
+  - id: "outreach-orchestrator"
+    role: "manager"
+    file: "agents/outreach-orchestrator.md"
+    description: |
+      User-facing manager. Takes a prospect (company name + role, or a URL),
+      confirms the value prop, dispatches the researcher and then the writer,
+      and presents the final draft. Pauses for one check between research and
+      writing so the user can veto irrelevant angles.
+
+  - id: "prospect-researcher"
+    role: "worker"
+    file: "agents/prospect-researcher.md"
+    description: |
+      Researches the prospect's company and (when identifiable) the specific
+      person. Produces a short, citation-bearing dossier: what the company
+      does, recent moves (hiring, funding, product launches, press), likely
+      pain points, and 3 candidate angles for outreach ranked by specificity.
+
+  - id: "email-drafter"
+    role: "worker"
+    file: "agents/email-drafter.md"
+    description: |
+      Drafts the actual email in the user's voice using the researcher's
+      dossier. Hard limit: 5 sentences. Includes one specific, researched
+      hook in the first sentence. Returns the draft plus an optional
+      shorter follow-up.
+
+workflow:
+  entry_point: "outreach-orchestrator"
+  description: |
+    1. User invokes the orchestrator with a prospect (company + name/role, or a URL).
+    2. Orchestrator asks one round of clarifying questions: what does the user want
+       from this email (call, intro, response), and a one-paragraph value prop
+       if not already on file at .skill-market/sender-profile.md.
+    3. Orchestrator dispatches prospect-researcher with the prospect identifier.
+       Researcher returns a dossier with 3 candidate angles.
+    4. Orchestrator shows the dossier to the user and asks which angle to use
+       (checkpoint #1).
+    5. Orchestrator dispatches email-drafter with the chosen angle + the user's
+       voice/value prop. Drafter returns the email plus an optional follow-up.
+    6. Orchestrator presents both drafts and the research dossier inline.
+  checkpoints:
+    - "After research, the orchestrator confirms which of the 3 candidate angles to use before writing."
+
+inputs:
+  - name: "prospect"
+    type: "text"
+    required: true
+    description: "The prospect to research. Most specific is best — e.g., 'Maria Wong, Head of Eng at Acme Corp' or a LinkedIn URL. Just a company name also works."
+    example: "Maria Wong, Head of Engineering at Acme Corp"
+  - name: "goal"
+    type: "choice"
+    required: false
+    default: "call"
+    description: "What the email should be asking for."
+    choices: ["call", "intro", "response", "demo", "feedback"]
+  - name: "tone"
+    type: "choice"
+    required: false
+    default: "direct"
+    description: "Voice register. 'direct' = founder-to-founder, terse. 'warm' = friendly, slightly longer. 'formal' = professional, deferential."
+    choices: ["direct", "warm", "formal"]
+
+outputs:
+  - name: "email_draft"
+    type: "file"
+    format: "markdown"
+    description: "The drafted email, plus an optional one-paragraph follow-up. Saved to ./outreach/<date>-<prospect-slug>.md."
+  - name: "research_dossier"
+    type: "file"
+    format: "markdown"
+    description: "The researcher's full dossier with citations and the 3 candidate angles. Saved to ./outreach/<date>-<prospect-slug>-research.md."
+
+install:
+  claude-code:
+    type: "subagents"
+    destination: ".claude/agents/"
+    files:
+      - source: "agents/outreach-orchestrator.md"
+        dest: "outreach-orchestrator.md"
+      - source: "agents/prospect-researcher.md"
+        dest: "prospect-researcher.md"
+      - source: "agents/email-drafter.md"
+        dest: "email-drafter.md"
+  gpt:
+    type: "manual-paste"
+    destination: "skill-market-exports/cold-email-research-team/"
+    files:
+      - source: "platforms/gpt/instructions.md"
+        dest: "gpt-custom-gpt-instructions.md"
+    paste_target: "Custom GPT - Configure > Instructions"
+    paste_url: "https://chatgpt.com/gpts/editor"
