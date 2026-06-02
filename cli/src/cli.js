@@ -21,7 +21,7 @@ Install options:
   --dry-run              Print what would happen; don't write files
   --force                Overwrite conflicting files without prompting
   --no-telemetry         Don't send anonymous install telemetry for this invocation
-  --repo <owner/repo>    GitHub repo to fetch from (default: skill-market/skill-market)
+  --repo <owner/repo>    GitHub repo to fetch from (default: PixelMemory/skill-market)
   --ref <branch>         Branch/tag/commit to fetch (default: main)
 
 Feedback options:

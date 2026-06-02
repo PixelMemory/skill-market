@@ -7,7 +7,7 @@ const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 
 const DEFAULTS = {
   telemetry: null,
-  repo: process.env.SKILL_MARKET_REPO ?? "skill-market/skill-market",
+  repo: process.env.SKILL_MARKET_REPO ?? "PixelMemory/skill-market",
   ref: process.env.SKILL_MARKET_REF ?? "main",
 };
 

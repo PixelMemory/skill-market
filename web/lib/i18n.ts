@@ -256,7 +256,7 @@ A pack is a directory of plain files:
 
 Packs are plain YAML and Markdown. You can read them, fork them, diff them, review them. There's no proprietary container.
 
-See the [full format spec](https://github.com/skill-market/skill-market/blob/main/spec/PACK_FORMAT.md) for the field-by-field reference.
+See the [full format spec](https://github.com/PixelMemory/skill-market/blob/main/spec/PACK_FORMAT.md) for the field-by-field reference.
 
 ## Who it's for
 
@@ -278,7 +278,7 @@ Anyone can submit a pack via PR. Submissions pass through automated validation (
 
 Reject reasons stay on the PR. The bar is real. It's how the marketplace becomes a signal rather than a flood.
 
-See [REVIEW_BAR.md](https://github.com/skill-market/skill-market/blob/main/REVIEW_BAR.md) for what gets accepted.
+See [REVIEW_BAR.md](https://github.com/PixelMemory/skill-market/blob/main/REVIEW_BAR.md) for what gets accepted.
 
 ## Privacy
 
@@ -296,7 +296,7 @@ Roughly in this order:
 
 The thesis: in 12 months, when someone asks "how should I get an agent to do X?", the answer should usually be "install a pack for X." That's what we're building toward.`,
     footer:
-      "Open source on [GitHub](https://github.com/skill-market/skill-market). Apache-2.0 licensed.",
+      "Open source on [GitHub](https://github.com/PixelMemory/skill-market). Apache-2.0 licensed.",
   },
 };
 
@@ -502,7 +502,7 @@ const zh: Dict = {
 
 技能包都是纯粹的 YAML 和 Markdown。你可以阅读、复刻、对比、审查它们。这里没有任何专有封装。
 
-完整的字段说明请参阅[格式规范](https://github.com/skill-market/skill-market/blob/main/spec/PACK_FORMAT.md)。
+完整的字段说明请参阅[格式规范](https://github.com/PixelMemory/skill-market/blob/main/spec/PACK_FORMAT.md)。
 
 ## 适合谁用
 
@@ -524,7 +524,7 @@ const zh: Dict = {
 
 驳回理由会保留在 PR 上。这道标准是认真的。正是它让这个市场成为一种「信号」,而不是一片「泛滥」。
 
-哪些会被接受,请参阅 [REVIEW_BAR.md](https://github.com/skill-market/skill-market/blob/main/REVIEW_BAR.md)。
+哪些会被接受,请参阅 [REVIEW_BAR.md](https://github.com/PixelMemory/skill-market/blob/main/REVIEW_BAR.md)。
 
 ## 隐私
 
@@ -542,7 +542,7 @@ const zh: Dict = {
 
 我们的判断是:12 个月后,当有人问「我该怎么让智能体去做 X?」时,答案通常应该是「装一个做 X 的技能包」。这就是我们正在努力的方向。`,
     footer:
-      "在 [GitHub](https://github.com/skill-market/skill-market) 上开源,采用 Apache-2.0 许可证。",
+      "在 [GitHub](https://github.com/PixelMemory/skill-market) 上开源,采用 Apache-2.0 许可证。",
   },
 };
 

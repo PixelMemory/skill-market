@@ -14,7 +14,7 @@
 - **Accounts needed (all free):** GitHub, npm, Vercel.
 - **Three things that WILL break if you skip them:**
   1. **A root `.gitignore`** — without it, `git add .` commits ~500 MB of `node_modules`, and since the CLI downloads the *whole-repo tarball* on every install, every user would pull ~500 MB. ✅ **I just added one** (`.gitignore`).
-  2. **Point the CLI at the real repo + domain before `npm publish`** — the defaults are placeholders (`skill-market/skill-market`, `skill-market.example`). Ship them as-is and `list`/`install` 404 and telemetry silently no-ops.
+  2. **Point the CLI at the real repo + domain before `npm publish`** — the repo default is now real (`PixelMemory/skill-market`), but the telemetry domain is still the placeholder `skill-market.example`. Ship the domain as-is and telemetry silently no-ops.
   3. **Re-check the npm name is still free** at publish time (`npm view skillmarket`).
 
 ---
@@ -58,8 +58,8 @@ The CLI pulls the entire repo tarball and extracts one `packs/<id>/` subtree.
 
 The defaults reference URLs that don't exist yet, so order is everything:
 
-1. **Decide the GitHub owner/repo** (e.g. `your-handle/skillmarket`).
-2. **Edit `cli/src/config.js`** → `DEFAULTS.repo` to that `owner/repo`. (Else `list`/`install` 404.)
+1. **Decide the GitHub owner/repo** — done: `PixelMemory/skill-market`.
+2. **Edit `cli/src/config.js`** → `DEFAULTS.repo` to that `owner/repo` — done: `PixelMemory/skill-market`.
 3. **`git init` + commit + push** (with the `.gitignore` in place). **Check the repo size on GitHub is small.**
 4. **Deploy web to Vercel** (root directory = `web/`), set env **`NEXT_PUBLIC_SITE_URL`** to the live URL (else OG/sitemap use the `.example` placeholder). Note the URL.
 5. **Edit `cli/src/telemetry.js`** → `DEFAULT_ENDPOINT` = `https://<your-domain>/api/telemetry/install` (the feedback URL derives from it automatically).

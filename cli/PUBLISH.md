@@ -18,9 +18,9 @@ npm view skillmarket   # expect: npm ERR! 404  (free)
 
 If it has been taken by then, the next free fallbacks (as of the same check) were `skillpacks`, `skill-packs`, `skillmart`, or the scoped `@skillmarket/cli`. If you switch, update `cli/package.json` `"name"` + `bin` key and re-run `grep -rn "npx skillmarket\|skillmarket install" .` to update snippets.
 
-### 2. Set the real repo URL
+### 2. Verify the repo URL
 
-`cli/package.json` currently lists `https://github.com/skill-market/skill-market`. Change this to your actual GitHub repo before publishing — npm shows this as a clickable link on the package page.
+`cli/package.json` currently lists `https://github.com/PixelMemory/skill-market`, and `cli/src/config.js` defaults to `PixelMemory/skill-market`. If you move the project to a different GitHub repo before publishing, update both values first — npm shows the package URL as a clickable link, and the CLI fetches packs from the default repo.
 
 ### 3. Bump the version (only after first publish)
 
@@ -58,7 +58,7 @@ npx skillmarket@latest list
 # → fetches packs from your configured GitHub repo
 ```
 
-Note: `list` and `install` (non-`--local`) need the GitHub repo URL to be correct in the CLI defaults. After publishing, if your repo is at e.g. `your-handle/skill-market` instead of the placeholder `skill-market/skill-market`, edit `cli/src/config.js` `DEFAULTS.repo` and republish (`npm version patch && npm publish`).
+Note: `list` and `install` (non-`--local`) need the GitHub repo URL to be correct in the CLI defaults. If the repo moves away from `PixelMemory/skill-market` after publishing, edit `cli/src/config.js` `DEFAULTS.repo` and republish (`npm version patch && npm publish`).
 
 ## Updating the install snippet on the website
 

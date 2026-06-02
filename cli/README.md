@@ -1,6 +1,6 @@
 # skillmarket
 
-CLI for installing [Skill Market](https://github.com/skill-market/skill-market) agent skill packs into your AI agent project.
+CLI for installing [Skill Market](https://github.com/PixelMemory/skill-market) agent skill packs into your AI agent project.
 
 ## Quick start
 
@@ -33,7 +33,7 @@ npx skillmarket install ./packs/meeting-notes-processor --local
 | `--platform <id>` | `claude-code` | Which platform variant to install |
 | `--dry-run` | off | Print what would happen; don't write files |
 | `--force` | off | Overwrite conflicting files without prompting |
-| `--repo <owner/repo>` | `skill-market/skill-market` | GitHub repo to fetch packs from |
+| `--repo <owner/repo>` | `PixelMemory/skill-market` | GitHub repo to fetch packs from |
 | `--ref <branch>` | `main` | Branch/tag/commit to fetch |
 | `--no-telemetry` | off | Disable anonymous install reporting for this invocation |
 
@@ -56,7 +56,7 @@ User-initiated and transparent: it shows the exact event and asks before sending
 ```json
 {
   "telemetry": true,
-  "repo": "skill-market/skill-market",
+  "repo": "PixelMemory/skill-market",
   "ref": "main"
 }
 ```

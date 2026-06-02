@@ -92,7 +92,7 @@ export default function LocaleLayout({
               </li>
               <li className="hidden sm:block">
                 <a
-                  href="https://github.com/skill-market"
+                  href="https://github.com/PixelMemory/skill-market"
                   className="text-stone-600 hover:text-stone-900"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -116,7 +116,7 @@ export default function LocaleLayout({
           <span>
             {t.common.footerPackFormat}{" "}
             <a
-              href="https://github.com/skill-market"
+              href="https://github.com/PixelMemory/skill-market"
               className="underline hover:text-stone-700"
             >
               v1.0
