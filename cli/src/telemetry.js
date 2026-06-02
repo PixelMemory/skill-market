@@ -3,7 +3,7 @@ import { prompt, dim } from "./util.js";
 
 const DEFAULT_ENDPOINT =
   process.env.SKILL_MARKET_TELEMETRY_URL ??
-  "https://skill-market.example/api/telemetry/install";
+  "https://skill-market-lilac.vercel.app/api/telemetry/install";
 
 // Feedback shares the telemetry origin but a different path. If only the base
 // install URL is set, derive the feedback path from it so a single env var

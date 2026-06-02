@@ -38,3 +38,4 @@ Thumbs.db
 # Local scratch (demos, scratch dirs) — keep real artifacts in planning/demo/
 /tmp-*
 scratch/
+.vercel

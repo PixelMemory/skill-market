@@ -14,7 +14,7 @@
 - **Accounts needed (all free):** GitHub, npm, Vercel.
 - **Three things that WILL break if you skip them:**
   1. **A root `.gitignore`** — without it, `git add .` commits ~500 MB of `node_modules`, and since the CLI downloads the *whole-repo tarball* on every install, every user would pull ~500 MB. ✅ **I just added one** (`.gitignore`).
-  2. **Point the CLI at the real repo + domain before `npm publish`** — the repo default is now real (`PixelMemory/skill-market`), but the telemetry domain is still the placeholder `skill-market.example`. Ship the domain as-is and telemetry silently no-ops.
+  2. **Point the CLI at the real repo + domain before `npm publish`** — done: repo default is `PixelMemory/skill-market`, telemetry default is `https://skill-market-lilac.vercel.app/api/telemetry/install`.
   3. **Re-check the npm name is still free** at publish time (`npm view skillmarket`).
 
 ---
@@ -61,8 +61,8 @@ The defaults reference URLs that don't exist yet, so order is everything:
 1. **Decide the GitHub owner/repo** — done: `PixelMemory/skill-market`.
 2. **Edit `cli/src/config.js`** → `DEFAULTS.repo` to that `owner/repo` — done: `PixelMemory/skill-market`.
 3. **`git init` + commit + push** (with the `.gitignore` in place). **Check the repo size on GitHub is small.**
-4. **Deploy web to Vercel** (root directory = `web/`), set env **`NEXT_PUBLIC_SITE_URL`** to the live URL (else OG/sitemap use the `.example` placeholder). Note the URL.
-5. **Edit `cli/src/telemetry.js`** → `DEFAULT_ENDPOINT` = `https://<your-domain>/api/telemetry/install` (the feedback URL derives from it automatically).
+4. **Deploy web to Vercel** — done: production alias is `https://skill-market-lilac.vercel.app`, with env **`NEXT_PUBLIC_SITE_URL`** set to that origin.
+5. **Edit `cli/src/telemetry.js`** → done: `DEFAULT_ENDPOINT` = `https://skill-market-lilac.vercel.app/api/telemetry/install` (the feedback URL derives from it automatically).
 6. **`npm publish`** the CLI (after `npm view skillmarket` confirms it's free and `npm pack --dry-run` shows only `bin/ src/ README.md`).
 7. **Verify from a clean dir:** `npx skillmarket@latest list` and `npx skillmarket install code-review-assistant`.
 8. (Optional) wire telemetry persistence + buy/point a domain.

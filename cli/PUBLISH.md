@@ -78,4 +78,4 @@ npm deprecate <package>@<version> "Reason"
 
 ## Telemetry endpoint in production
 
-By default the CLI POSTs to `https://skill-market.example/api/telemetry/install` (a placeholder). Once your web app is deployed, edit `cli/src/telemetry.js` `DEFAULT_ENDPOINT` to point at `https://<your-domain>/api/telemetry/install` and republish.
+By default the CLI POSTs to `https://skill-market-lilac.vercel.app/api/telemetry/install`. If you move the web app to a custom domain later, edit `cli/src/telemetry.js` `DEFAULT_ENDPOINT` to point at `https://<your-domain>/api/telemetry/install` and publish a patch release.

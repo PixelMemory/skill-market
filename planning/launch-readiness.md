@@ -46,8 +46,8 @@ The **definition of "launched"** is at the bottom — read it first so the check
 - [x] ☑ Homepage / browse / detail / about render with no console or server errors
 - [x] ☑ 4-axis filters (audience/role/platform/size), README + examples rendering
 - [x] ☑ `web/DEPLOY.md` written
-- [ ] 🔒 **Deploy to Vercel** — needs Felix's Vercel account + repo connection.
-- [ ] ☐ Point the install/telemetry endpoint at the deployed origin (currently a stub) — do this *as part of* the deploy.
+- [x] ☑ **Deploy to Vercel** — production alias: `https://skill-market-lilac.vercel.app`.
+- [x] ☑ Point the install/feedback telemetry endpoint at the deployed origin. The endpoint is live and non-blocking; persistence beyond Vercel function logs remains Phase 2.
 
 ### A5. License & legal
 - [x] ☑ **License chosen: Apache-2.0**, repo-wide (code + packs). Root `LICENSE` + `NOTICE` added 2026-05-28.
